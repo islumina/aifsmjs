@@ -19,13 +19,11 @@ function isResetEvent(event: { type: string }): event is ResetEvent {
 }
 
 /**
- * Fold an event log into a final snapshot via `step()`. Effects are collected
- * but never dispatched — this is a pure function, suitable for PBT, time
- * travel, and incident reproduction.
- *
- * Equivalent to:
- *   events.reduce((s, e) => step(def, s, e, impl).snapshot, initial)
- * but also accumulates the effects across all events.
+ * Fold sends through `step()`, collecting their effects without dispatching them.
+ * A reset sentinel restores `initialSnapshot(def)` without entry actions or effects.
+ * When replaying a recorder log, use `entry.event` for sends and
+ * `{ type: RESET_EVENT_TYPE }` for entries with `kind === "reset"`, since
+ * `reset(event)` records the supplied event.
  */
 export function replay<Ctx, Evt extends { type: string }, States extends string>(
   initial: Snapshot<Ctx, States>,

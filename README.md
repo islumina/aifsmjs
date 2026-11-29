@@ -55,6 +55,18 @@ Prefer `setup<Ctx, Evt>().defineMachine()` for state inference. Use bare `define
 | `aifsmjs/pbt` | fast-check property helpers. |
 | `aifsmjs/timer` | `after()` and `createScheduler()`. |
 
+## Replaying a recorder log
+
+Given a log collected with `recorder(log)`, use the same definition and implementations for replay. Import `initialSnapshot` and `RESET_EVENT_TYPE` from `aifsmjs` and `replay` from `aifsmjs/replay`.
+
+```js
+const reset = Object.freeze({ type: RESET_EVENT_TYPE });
+const events = log.map((entry) => entry.kind === "reset" ? reset : entry.event);
+const { snapshot } = replay(initialSnapshot(def), events, def, impl);
+```
+
+`reset(event)` records the event you supplied. Convert every reset entry to the sentinel so replay restores the initial snapshot without entry actions or effects. Replay reserves `RESET_EVENT_TYPE` for this operation.
+
 ## Lifecycle Rules
 
 - `step(def, snapshot, event, impl)` is pure and returns `{ snapshot, effects, changed }`.

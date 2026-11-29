@@ -68,6 +68,18 @@ Prefer `setup<Ctx, Evt>().defineMachine()` for state inference. Use bare `define
 | `aifsmjs/pbt` | fast-check property helpers. |
 | `aifsmjs/timer` | `after()` and `createScheduler()`. |
 
+## Replaying a recorder log
+
+Given a log collected with `recorder(log)`, use the same definition and implementations for replay. Import `initialSnapshot` and `RESET_EVENT_TYPE` from `aifsmjs` and `replay` from `aifsmjs/replay`.
+
+```js
+const reset = Object.freeze({ type: RESET_EVENT_TYPE });
+const events = log.map((entry) => entry.kind === "reset" ? reset : entry.event);
+const { snapshot } = replay(initialSnapshot(def), events, def, impl);
+```
+
+`reset(event)` records the event you supplied. Convert every reset entry to the sentinel so replay restores the initial snapshot without entry actions or effects. Replay reserves `RESET_EVENT_TYPE` for this operation.
+
 ## Lifecycle Rules
 
 - `step(def, snapshot, event, impl)` is pure and returns `{ snapshot, effects, changed }`.
@@ -124,7 +136,7 @@ All notable changes to aifsmjs are summarized here.
 
 - Fixed: The recorder freezes a shallow copy of each event, preserving its top-level fields when the caller reuses the original object.
 
-- Fixed: Middleware and recorder entries expose `kind` so a send and a reset carrying the same event can be distinguished.
+- Fixed: Middleware and recorder entries expose `kind` so a send and a reset carrying the same event can be distinguished. The README shows how to convert a recorder log into replay input.
 
 - Fixed: `aifsmjs/pbt`'s generated send commands format their event with `fc.stringify` instead of `JSON.stringify`, so an event payload holding a `BigInt` or a cycle no longer makes `toString()` throw and the counterexample (and the determinism-violation message) shows `send({...})` instead of `[object Object]`.
 - Fixed: `createMachine()` takes a `MachineConfig` (the parameter type of `defineMachine`) instead of a `MachineDef`, so a definition that omits `context` type-checks (it already defaulted to `{}` at runtime) instead of failing with TS2345; this only widens the accepted type.
@@ -228,6 +240,12 @@ All notable changes to aifsmjs are summarized here.
 - Argument misuse at the definition/runtime boundary (`defineMachine`, `setup().defineMachine`, `createMachine`, `createRuntime`, `send`, `reset`, `subscribe`, `on`, `onTransition`) throws `InvalidDefinitionError` (`aifsmjs: <subject> must be <constraint>`) before anything is created or registered. Pure helpers (`step`, `replay`, `mergeContext`, guard combinators, `runEffects`, inspect middleware, PBT properties) trust their typed arguments.
 - `after()` / `createScheduler().after()`: `ms` must be a finite number >= 0 (`RangeError`) and `fn` a function (`TypeError`), checked before any timer or listener exists; a finite delay above 2^31-1 ms (about 24.8 days) is clamped to 2^31-1 when handed to `setTimeout`.
 - `dispose()` aborts runtime signal, clears listeners, and is idempotent. A throwing `'dispose'` listener is swallowed and never aborts teardown.
+
+## Recorder and replay
+
+`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy of the event. Nested payloads remain shared with the caller.
+
+To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_TYPE }` for resets. An explicit `reset(event)` records the supplied event. Replay treats the sentinel type as reserved and restores `initialSnapshot(def)` without running entry actions or adding effects. Effects collected from earlier sends remain in the result.
 
 ## Replay caveat
 
