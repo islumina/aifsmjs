@@ -10,6 +10,8 @@ All notable changes to aifsmjs are summarized here.
 
 ### Changes
 
+- Fixed: The recorder freezes a shallow copy of each event, preserving its top-level fields when the caller reuses the original object.
+
 - Fixed: Middleware and recorder entries expose `kind` so a send and a reset carrying the same event can be distinguished.
 
 - Fixed: `aifsmjs/pbt`'s generated send commands format their event with `fc.stringify` instead of `JSON.stringify`, so an event payload holding a `BigInt` or a cycle no longer makes `toString()` throw and the counterexample (and the determinism-violation message) shows `send({...})` instead of `[object Object]`.

@@ -50,6 +50,17 @@ describe("recorder", () => {
     expect(sink[1]?.event).toEqual(event);
   });
 
+  it("keeps a frozen event copy when the caller edits the original", () => {
+    const sink: RecordedEntry<Ctx, Evt, States>[] = [];
+    const runtime = createRuntime(trafficLight, makeImpl(), { middleware: [recorder(sink)] });
+    const event = { type: "NEXT" as const, label: "before", payload: { count: 1 } };
+    runtime.send(event);
+    event.label = "after";
+    expect(sink[0]?.event).toMatchObject({ type: "NEXT", label: "before" });
+    expect(Object.isFrozen(sink[0]?.event)).toBe(true);
+    expect(Object.isFrozen(event.payload)).toBe(false);
+  });
+
   it("captures every step", () => {
     const sink: RecordedEntry<Ctx, Evt, States>[] = [];
     const runtime = createRuntime(trafficLight, makeImpl(), {

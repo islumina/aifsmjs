@@ -62,7 +62,7 @@ export function recorder<Ctx, Evt extends { type: string }, States extends strin
     next();
     sink.push({
       kind: mw.kind,
-      event: mw.event,
+      event: Object.freeze({ ...mw.event }),
       prev: mw.prev,
       next: mw.next,
       changed: mw.changed,
