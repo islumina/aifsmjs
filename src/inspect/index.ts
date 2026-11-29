@@ -48,6 +48,7 @@ export function persist<Ctx, Evt extends { type: string }, States extends string
  * back into `replay()`.
  */
 export type RecordedEntry<Ctx, Evt, States extends string> = Readonly<{
+  kind: MiddlewareContext<Ctx, Evt, States>["kind"];
   event: MiddlewareContext<Ctx, Evt, States>["event"];
   prev: MiddlewareContext<Ctx, Evt, States>["prev"];
   next: MiddlewareContext<Ctx, Evt, States>["next"];
@@ -60,6 +61,7 @@ export function recorder<Ctx, Evt extends { type: string }, States extends strin
   return (mw, next) => {
     next();
     sink.push({
+      kind: mw.kind,
       event: mw.event,
       prev: mw.prev,
       next: mw.next,

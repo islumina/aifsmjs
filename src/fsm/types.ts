@@ -166,6 +166,7 @@ export const RESET_EVENT_TYPE = "@@aifsmjs/RESET" as const;
 export type ResetEvent = Readonly<{ type: typeof RESET_EVENT_TYPE }>;
 
 export type MiddlewareContext<Ctx, Evt, States extends string> = Readonly<{
+  kind: "send" | "reset";
   prev: Snapshot<Ctx, States>;
   next: Snapshot<Ctx, States>;
   /**

@@ -39,6 +39,17 @@ describe("persist", () => {
 });
 
 describe("recorder", () => {
+  it("distinguishes sends, explicit resets and default resets", () => {
+    const sink: RecordedEntry<Ctx, Evt, States>[] = [];
+    const runtime = createRuntime(trafficLight, makeImpl(), { middleware: [recorder(sink)] });
+    const event: Evt = { type: "NEXT" };
+    runtime.send(event);
+    runtime.reset(event);
+    runtime.reset();
+    expect(sink.map((entry) => entry.kind)).toEqual(["send", "reset", "reset"]);
+    expect(sink[1]?.event).toEqual(event);
+  });
+
   it("captures every step", () => {
     const sink: RecordedEntry<Ctx, Evt, States>[] = [];
     const runtime = createRuntime(trafficLight, makeImpl(), {
