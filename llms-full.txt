@@ -120,6 +120,8 @@ All notable changes to aifsmjs are summarized here.
 
 ### Changes
 
+- Fixed: Replay accepts the reset sentinel and restores the definition's initial snapshot without running entry actions or adding effects.
+
 - Fixed: The recorder freezes a shallow copy of each event, preserving its top-level fields when the caller reuses the original object.
 
 - Fixed: Middleware and recorder entries expose `kind` so a send and a reset carrying the same event can be distinguished.
