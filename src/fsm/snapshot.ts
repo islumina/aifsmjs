@@ -1,4 +1,4 @@
-import type { Snapshot } from "./types.js";
+import type { MachineDef, Snapshot } from "./types.js";
 
 // Written so a bundler define-replacement of `process.env.NODE_ENV` (Vite,
 // webpack 5, ...) still applies: those tools replace only the
@@ -65,5 +65,19 @@ export function createSnapshot<C, S extends string>(args: {
     value: args.value,
     context: args.context,
     status: args.status ?? "active",
+  });
+}
+
+/**
+ * Build the initial snapshot for a machine.
+ */
+export function initialSnapshot<Ctx, Evt extends { type: string }, States extends string>(
+  def: MachineDef<Ctx, Evt, States>,
+): Snapshot<Ctx, States> {
+  const isFinal = def.states[def.initial]?.final === true;
+  return freezeSnapshot({
+    value: def.initial,
+    context: def.context,
+    status: isFinal ? ("final" as const) : ("active" as const),
   });
 }

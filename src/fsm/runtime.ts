@@ -227,6 +227,7 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
 
   // Commit, then middleware -> effects -> subscribers -> 'transition'.
   function commit(
+    kind: Queued<Evt>["kind"],
     prev: Snapshot<Ctx, States>,
     next: Snapshot<Ctx, States>,
     event: Evt | ResetEvent,
@@ -239,7 +240,7 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     // the NODE_ENV depth (STABILITY.md), and effects are deep-frozen so no
     // middleware can alter a payload before dispatch.
     middlewareChain?.(
-      Object.freeze({ prev, next, event, effects: deepFreeze(effects), changed }),
+      Object.freeze({ kind, prev, next, event, effects: deepFreeze(effects), changed }),
       () => {},
     );
     // reset() commits no effects, so its sentinel event never reaches a handler.
@@ -265,7 +266,7 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     if (result.changed && (prev.value !== result.snapshot.value || external)) {
       swapChild(prev.value, result.snapshot.value);
     }
-    commit(prev, result.snapshot, event, result.effects, result.changed);
+    commit("send", prev, result.snapshot, event, result.effects, result.changed);
   }
 
   function processReset(event: Evt | undefined): void {
@@ -274,6 +275,7 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     // reset() is re-birth: the current child is always replaced (§3.5).
     swapChild(prev.value, next.value);
     commit(
+      "reset",
       prev,
       next,
       event ?? RESET_EVENT,

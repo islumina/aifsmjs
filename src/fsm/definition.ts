@@ -1,16 +1,16 @@
 import { isAsyncGuardFn } from "./evaluator.js";
 import { normalizeTransitions } from "./resolver.js";
 import { createRuntime } from "./runtime.js";
-import { freezeSnapshot } from "./snapshot.js";
 import type {
   Implementations,
   MachineConfig,
   MachineDef,
   Runtime,
   RuntimeOptions,
-  Snapshot,
   StateDef,
 } from "./types.js";
+
+export { initialSnapshot } from "./snapshot.js";
 
 /**
  * Thrown for an invalid machine definition and, since 0.6.0, for argument
@@ -182,20 +182,6 @@ export function setup<
   // Same normalisation + validation as defineMachine; only the type-level
   // signature differs (States inferred from `keyof states`).
   return { defineMachine: defineMachine as never };
-}
-
-/**
- * Build the initial snapshot for a machine.
- */
-export function initialSnapshot<Ctx, Evt extends { type: string }, States extends string>(
-  def: MachineDef<Ctx, Evt, States>,
-): Snapshot<Ctx, States> {
-  const isFinal = def.states[def.initial]?.final === true;
-  return freezeSnapshot({
-    value: def.initial,
-    context: def.context,
-    status: isFinal ? ("final" as const) : ("active" as const),
-  });
 }
 
 /**

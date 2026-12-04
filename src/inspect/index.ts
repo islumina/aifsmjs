@@ -42,25 +42,27 @@ export function persist<Ctx, Evt extends { type: string }, States extends string
   };
 }
 
-/**
- * Collect every event-snapshot pair into the supplied array. Useful for
- * test assertions, time-travel debugging, or building event logs to feed
- * back into `replay()`.
- */
 export type RecordedEntry<Ctx, Evt, States extends string> = Readonly<{
+  kind: MiddlewareContext<Ctx, Evt, States>["kind"];
   event: MiddlewareContext<Ctx, Evt, States>["event"];
   prev: MiddlewareContext<Ctx, Evt, States>["prev"];
   next: MiddlewareContext<Ctx, Evt, States>["next"];
   changed: boolean;
 }>;
 
+/**
+ * Record each operation with a frozen shallow copy of its event.
+ * For replay, map entries with `kind === "reset"` to `{ type: RESET_EVENT_TYPE }`
+ * and sends to `entry.event`. An explicit `reset(event)` records the supplied event.
+ */
 export function recorder<Ctx, Evt extends { type: string }, States extends string>(
   sink: RecordedEntry<Ctx, Evt, States>[],
 ): Middleware<Ctx, Evt, States> {
   return (mw, next) => {
     next();
     sink.push({
-      event: mw.event,
+      kind: mw.kind,
+      event: Object.freeze({ ...mw.event }),
       prev: mw.prev,
       next: mw.next,
       changed: mw.changed,

@@ -27,6 +27,12 @@
 - `after()` / `createScheduler().after()`: `ms` must be a finite number >= 0 (`RangeError`) and `fn` a function (`TypeError`), checked before any timer or listener exists; a finite delay above 2^31-1 ms (about 24.8 days) is clamped to 2^31-1 when handed to `setTimeout`.
 - `dispose()` aborts runtime signal, clears listeners, and is idempotent. A throwing `'dispose'` listener is swallowed and never aborts teardown.
 
+## Recorder and replay
+
+`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy of the event. Nested payloads remain shared with the caller.
+
+To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_TYPE }` for resets. An explicit `reset(event)` records the supplied event. Replay treats the sentinel type as reserved and restores `initialSnapshot(def)` without running entry actions or adding effects. Effects collected from earlier sends remain in the result.
+
 ## Replay caveat
 
 `replay()` and `step()` reproduce only the **parent** machine's `value` + `context` (`aifsmjs/replay`, "Pure event-log replay" in the README). Sub-machine state is **not** modelled: the pure lifecycle has no `sub` references, so a replayed/stepped snapshot reflects the parent state alone and never re-instantiates, advances, or restores any child runtime. To capture child state for time-travel or incident reproduction, snapshot the child separately from the live runtime via `subRuntime()`.

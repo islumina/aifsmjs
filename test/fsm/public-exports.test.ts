@@ -1,10 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import type { MachineConfig } from "../../src/fsm/index.js";
 import { defineMachine, InvalidActionResultError } from "../../src/fsm/index.js";
 import * as root from "../../src/index.js";
+import type { RecordedEntry } from "../../src/inspect/index.js";
 import { properties } from "../../src/pbt/index.js";
 
 describe("src/fsm/index.ts public surface (aifsmjs-21)", () => {
+  it("exposes the send/reset discriminator on middleware and recorder entries", () => {
+    type Event = { type: "GO" };
+    type Context = root.MiddlewareContext<number, Event, "idle">;
+    type Entry = RecordedEntry<number, Event, "idle">;
+    expectTypeOf<Context["kind"]>().toEqualTypeOf<"send" | "reset">();
+    expectTypeOf<Entry["kind"]>().toEqualTypeOf<Context["kind"]>();
+    expectTypeOf<Entry["event"]>().toEqualTypeOf<Event | root.ResetEvent>();
+  });
+
   it("re-exports MachineConfig, the parameter type of defineMachine", () => {
     // Compile-time assertion: this would fail to typecheck (TS2305-equivalent
     // "has no exported member 'MachineConfig'") if the root barrel dropped it.

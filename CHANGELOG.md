@@ -7,8 +7,13 @@ All notable changes to aifsmjs are summarized here.
 ### Breaking
 
 - `engines.node` is now `>=22.0.0` (was `>=18.0.0`). Node 18 and 20 are end-of-life and were never tested in CI. CI now runs Node 22, 24 and 26; releases publish from Node 26 (Active LTS).
+- `MiddlewareContext` and `RecordedEntry` have a new required field `kind: "send" | "reset"`, so middleware and recorder logs can tell a send from a reset that carries the same event. Code that builds a `MiddlewareContext` or `RecordedEntry` object literal by hand (for example in a middleware unit test) must add `kind`. The README shows how to convert a recorder log into replay input.
 
 ### Changes
+
+- Fixed: Replay accepts the reset sentinel and restores the definition's initial snapshot without running entry actions or adding effects.
+
+- Fixed: The recorder freezes a shallow copy of each event, preserving its top-level fields when the caller reuses the original object.
 
 - Fixed: `aifsmjs/pbt`'s generated send commands format their event with `fc.stringify` instead of `JSON.stringify`, so an event payload holding a `BigInt` or a cycle no longer makes `toString()` throw and the counterexample (and the determinism-violation message) shows `send({...})` instead of `[object Object]`.
 - Fixed: `createMachine()` takes a `MachineConfig` (the parameter type of `defineMachine`) instead of a `MachineDef`, so a definition that omits `context` type-checks (it already defaulted to `{}` at runtime) instead of failing with TS2345; this only widens the accepted type.
