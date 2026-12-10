@@ -107,11 +107,19 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
   assertObject(impl, "implementations");
   assertObject(opts, "options");
   const middleware = opts.middleware;
-  if (
-    middleware !== undefined &&
-    !(Array.isArray(middleware) && middleware.every((fn) => typeof fn === "function"))
-  ) {
-    throw new InvalidDefinitionError("options.middleware must be an array of functions");
+  if (middleware !== undefined) {
+    let valid = Array.isArray(middleware);
+    if (valid) {
+      for (let i = 0; i < middleware.length; i++) {
+        if (typeof middleware[i] !== "function") {
+          valid = false;
+          break;
+        }
+      }
+    }
+    if (!valid) {
+      throw new InvalidDefinitionError("options.middleware must be an array of functions");
+    }
   }
   let snapshot: Snapshot<Ctx, States> = initialSnapshot(def);
   const listeners = new Set<(snap: Snapshot<Ctx, States>) => void>();

@@ -928,7 +928,16 @@ describe("argument validation at the runtime boundary (InvalidDefinitionError)",
   });
 
   it("createRuntime rejects a middleware option that is not an array of functions", () => {
-    for (const middleware of [loose({}), loose([5]), loose([() => {}, "x"])]) {
+    const sparse = new Array(1);
+    const sparseWithFn = [() => {}, () => {}];
+    delete sparseWithFn[1];
+    for (const middleware of [
+      loose({}),
+      loose([5]),
+      loose([() => {}, "x"]),
+      loose(sparse),
+      loose(sparseWithFn),
+    ]) {
       expect(() => createRuntime(def, makeImpl(), { middleware })).toThrow(
         /aifsmjs: options\.middleware must be an array of functions/,
       );

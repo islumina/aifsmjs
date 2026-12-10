@@ -45,6 +45,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass.
 - Unreleased: PBT `SendCommand.toString()` uses `fc.stringify`, so a `BigInt` or cyclic event payload no longer hides the counterexample behind `[object Object]` (2026-11 review F1).
 - Unreleased: `createMachine()` accepts `MachineConfig` like `defineMachine`, so omitting `context` type-checks (2026-11 review F2).
 - Unreleased: async effect rejection handling wraps `emit("error", ...)` in `try/catch`, so a throwing `"error"` listener still runs later listeners and never produces an unhandled promise rejection.
+- Unreleased: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
 
 ## Verification Baseline
 

@@ -140,6 +140,7 @@ All notable changes to aifsmjs are summarized here.
 - Fixed: `aifsmjs/pbt`'s generated send commands format their event with `fc.stringify` instead of `JSON.stringify`, so an event payload holding a `BigInt` or a cycle no longer makes `toString()` throw and the counterexample (and the determinism-violation message) shows `send({...})` instead of `[object Object]`.
 - Fixed: `createMachine()` takes a `MachineConfig` (the parameter type of `defineMachine`) instead of a `MachineDef`, so a definition that omits `context` type-checks (it already defaulted to `{}` at runtime) instead of failing with TS2345; this only widens the accepted type.
 - Fixed: a throwing `"error"` listener during async effect rejection handling no longer produces an unhandled promise rejection (later `"error"` listeners still run, and the throw is swallowed inside the fire-and-forget `.catch()` handler).
+- Fixed: `createRuntime()` now checks `options.middleware` by index so sparse arrays with empty slots are rejected with `InvalidDefinitionError` instead of passing `Array.prototype.every()` and failing later at dispatch.
 
 ## [0.6.0] - 2026-09-29
 
