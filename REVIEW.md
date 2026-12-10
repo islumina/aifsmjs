@@ -49,6 +49,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 - 0.7.0: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
 - `runtime.can(event)` validates `event` with `InvalidDefinitionError` matching `send()`/`reset()`, and non-object events (including function expandos and arrays) are rejected across `send()`/`reset()`/`can()`.
 - `defineMachine()` validates `stateDef.on` when defined with `assertObject()`, rejecting non-object `on` values (`123`, `"a"`, `null`, `false`, `[]`) with `InvalidDefinitionError`.
+- `runtime.on()` / `onTransition()`, `after()`, and `createScheduler().after()` attach `signal.addEventListener` before registering listeners or scheduling timers, preventing leaked listeners or orphaned timers when `signal` is malformed.
 
 ## Verification Baseline
 

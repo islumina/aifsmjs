@@ -70,7 +70,8 @@ function resolveTimers(opts: AfterOptions | undefined): {
  */
 export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHandle {
   checkArgs(ms, fn);
-  if (opts?.signal?.aborted) return NOOP;
+  const signal = opts?.signal;
+  if (signal?.aborted) return NOOP;
 
   const { st, ct } = resolveTimers(opts);
   let fired = false;
@@ -89,8 +90,16 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
     if (timer.handle !== undefined) ct(timer.handle);
     // Detach the abort listener so a reused signal does not accumulate dead
     // closures after this timer is cancelled.
-    if (opts?.signal) opts.signal.removeEventListener("abort", cancel);
+    if (signal !== undefined) signal.removeEventListener("abort", cancel);
   };
+
+  // Attach BEFORE scheduling `st(...)` so a malformed signal whose
+  // `addEventListener` throws never leaves an orphaned pending timer behind.
+  // If `st(...)` fires synchronously inline, its fire callback detaches `cancel`
+  // via `removeEventListener` immediately.
+  if (signal !== undefined) {
+    signal.addEventListener("abort", cancel, { once: true });
+  }
 
   timer.handle = st(() => {
     fired = true;
@@ -98,16 +107,9 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
     if (cancelled) return;
     // Detach the abort listener now that the timer has fired — the listener
     // will never be invoked and must not accumulate on a reused signal.
-    if (opts?.signal) opts.signal.removeEventListener("abort", cancel);
+    if (signal !== undefined) signal.removeEventListener("abort", cancel);
     fn();
   }, clampDelay(ms));
-
-  // Attach only if the timer has not already fired synchronously (a custom `st`
-  // may fire inline); otherwise the listener would be registered AFTER the fire
-  // path's removal ran and would then leak until the signal aborts.
-  if (opts?.signal && !fired) {
-    opts.signal.addEventListener("abort", cancel, { once: true });
-  }
 
   return Object.freeze({ cancel });
 }
@@ -141,7 +143,7 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // Built with `exactOptionalPropertyTypes` in mind: an option that ends
       // up undefined after the merge is left OUT of the object rather than
       // set to `undefined`, so the AfterOptions type is honoured exactly.
-      const signal = opts?.signal ?? defaults?.signal;
+      const signal = opts?.signal !== undefined ? opts.signal : defaults?.signal;
       const setTimeoutFn = opts?.setTimeout ?? defaults?.setTimeout;
       const clearTimeoutFn = opts?.clearTimeout ?? defaults?.clearTimeout;
       // Signal handling is lifted to the scheduler layer: we own one abort
@@ -167,7 +169,7 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       let settled = false; // true once removed from pending (fire or cancel)
 
       const detachAbort = () => {
-        if (signal) signal.removeEventListener("abort", onAbort);
+        if (signal !== undefined) signal.removeEventListener("abort", onAbort);
       };
 
       // Single removal path shared by fire, explicit cancel, and abort.
@@ -194,6 +196,14 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
         cancel();
       }
 
+      // Attach BEFORE scheduling `after(...)` or touching `pending` so a
+      // malformed signal throws without leaking a timer or pending entry.
+      // If `setTimeout` fires synchronously inside `after(...)`, `wrapped()`
+      // calls `settle()` -> `detachAbort()` immediately.
+      if (signal !== undefined) {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+
       const inner = after(ms, wrapped, innerOpts);
 
       const handle: AfterHandle = Object.freeze({ cancel });
@@ -205,11 +215,6 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // entry. Only track timers that are still live.
       if (!fired) {
         pending.add(handle);
-        // Attach the abort listener only for a live timer on a real signal.
-        // { once: true } removes it on abort; settle()/detachAbort() remove it
-        // on fire/cancel so a long-lived shared signal never accumulates dead
-        // listeners.
-        if (signal) signal.addEventListener("abort", onAbort, { once: true });
       }
 
       return handle;

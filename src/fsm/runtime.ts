@@ -365,14 +365,13 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
         listener(payload);
       };
     }
-    target.add(wrapped);
     const signal = options?.signal;
-    if (signal) {
-      const onAbort = () => cleanup();
-      signal.addEventListener("abort", onAbort, { once: true });
-      detachAbort = () => signal.removeEventListener("abort", onAbort);
+    if (signal !== undefined) {
+      signal.addEventListener("abort", cleanup, { once: true });
+      detachAbort = () => signal.removeEventListener("abort", cleanup);
       externalAbortCleanups.add(detachAbort);
     }
+    target.add(wrapped);
     return cleanup;
   }
 

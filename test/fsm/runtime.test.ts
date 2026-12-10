@@ -995,6 +995,18 @@ describe("argument validation at the runtime boundary (InvalidDefinitionError)",
     expect(rt.send({ type: "NEXT" }).value).toBe("green");
   });
 
+  it("on()/onTransition() do not leak a listener when signal.addEventListener throws TypeError", () => {
+    const rt = createRuntime(def, makeImpl());
+    const spy = vi.fn();
+    expect(() => rt.on("transition", spy, { signal: loose({ aborted: false }) })).toThrow(
+      TypeError,
+    );
+    expect(() => rt.onTransition(spy, { signal: loose(false) })).toThrow(TypeError);
+    rt.send({ type: "NEXT" });
+    expect(spy).not.toHaveBeenCalled();
+    expect(() => rt.dispose()).not.toThrow();
+  });
+
   it("error.name equals the class name", () => {
     try {
       createRuntime(def, loose(undefined));

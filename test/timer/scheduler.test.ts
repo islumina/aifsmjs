@@ -19,11 +19,12 @@ describe("after", () => {
   });
 
   it("synchronous injected setTimeout: no TDZ throw and no leaked abort listener", () => {
-    // A custom `st` that fires inline must not hit the temporal-dead-zone on
-    // `cancel`; and because the timer already fired, no abort listener should
-    // be attached (it could never be removed via the fire path).
+    // `addEventListener` runs before `st` (so a throwing signal never schedules
+    // a timer), and a custom `st` that fires inline detaches that listener via
+    // `removeEventListener` before `after()` returns — no TDZ throw and no leak.
     const ac = new AbortController();
     const addSpy = vi.spyOn(ac.signal, "addEventListener");
+    const removeSpy = vi.spyOn(ac.signal, "removeEventListener");
     let ran = false;
     expect(() =>
       after(
@@ -42,7 +43,8 @@ describe("after", () => {
       ),
     ).not.toThrow();
     expect(ran).toBe(true);
-    expect(addSpy).not.toHaveBeenCalled();
+    expect(addSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledWith("abort", addSpy.mock.calls[0]?.[1]);
   });
 
   it("cancel() before firing prevents the callback", () => {
@@ -441,5 +443,33 @@ describe("after() / createScheduler().after() argument rules (aifsmjs-17)", () =
     s.after(2 ** 31, () => {});
     expect(st.mock.calls[0]?.[1]).toBe(MAX);
     expect(s.size).toBe(1);
+  });
+
+  it("does not schedule a timer or grow pending when signal.addEventListener throws TypeError", () => {
+    const st = vi.fn((_fn: () => void, _ms: number) => 0);
+    const badSignal = { aborted: false } as unknown as AbortSignal;
+    expect(() =>
+      after(10, () => {}, { signal: badSignal, setTimeout: st, clearTimeout: () => {} }),
+    ).toThrow(TypeError);
+    expect(st).not.toHaveBeenCalled();
+    expect(() =>
+      after(10, () => {}, {
+        signal: false as unknown as AbortSignal,
+        setTimeout: st,
+        clearTimeout: () => {},
+      }),
+    ).toThrow(TypeError);
+    expect(st).not.toHaveBeenCalled();
+
+    const s = createScheduler({ setTimeout: st, clearTimeout: () => {} });
+    expect(() => s.after(10, () => {}, { signal: badSignal })).toThrow(TypeError);
+    expect(st).not.toHaveBeenCalled();
+    expect(s.size).toBe(0);
+    expect(() => s.after(10, () => {}, { signal: false as unknown as AbortSignal })).toThrow(
+      TypeError,
+    );
+    expect(st).not.toHaveBeenCalled();
+    expect(s.size).toBe(0);
+    expect(() => s.cancelAll()).not.toThrow();
   });
 });
