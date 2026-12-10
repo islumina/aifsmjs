@@ -129,6 +129,7 @@ All notable changes to aifsmjs are summarized here.
 - Fixed: `runtime.can(event)` now validates that `event` is a non-null, non-array object with a string `type` (throwing `InvalidDefinitionError`, matching `send()` and `reset()`), and `send()` / `reset()` / `can()` now reject function expandos carrying a `type` property.
 - Fixed: `defineMachine()` / `setup().defineMachine()` / `createMachine()` now validate `stateDef.on` when defined is a non-null, non-array object, throwing `InvalidDefinitionError` (`aifsmjs: state "<name>".on must be an object`) instead of silently ignoring numbers/booleans/arrays or iterating string characters.
 - Fixed: `runtime.on()` / `runtime.onTransition()`, `after()`, and `createScheduler().after()` now attach `signal.addEventListener` before registering the listener, scheduling `setTimeout`, or tracking a pending timer, so a malformed `signal` throws `TypeError` without leaking a listener or timer.
+- Docs: added the Traditional Chinese translation of `Replaying a recorder log` to `README_ZHTW.md` and listed `can` under `STABILITY.md`'s boundary check list.
 
 ## [0.7.0] - 2026-12-10
 

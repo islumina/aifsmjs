@@ -55,6 +55,18 @@ console.log(runtime.getSnapshot().value); // "green"
 | `aifsmjs/pbt` | fast-check property helpers。 |
 | `aifsmjs/timer` | `after()` 與 `createScheduler()`。 |
 
+## 重播 recorder log
+
+針對以 `recorder(log)` 收集到的紀錄，請使用相同的 definition 與 implementations 進行重播。從 `aifsmjs` 匯入 `initialSnapshot` 與 `RESET_EVENT_TYPE`，並從 `aifsmjs/replay` 匯入 `replay`。
+
+```js
+const reset = Object.freeze({ type: RESET_EVENT_TYPE });
+const events = log.map((entry) => entry.kind === "reset" ? reset : entry.event);
+const { snapshot } = replay(initialSnapshot(def), events, def, impl);
+```
+
+`reset(event)` 會記錄你傳入的 event。將每筆 reset 紀錄轉為該 sentinel，可讓 replay 在不執行 entry actions 或 effects 的情況下還原為 initial snapshot。Replay 為此操作保留了 `RESET_EVENT_TYPE`。
+
 ## Lifecycle Rules
 
 - `step(def, snapshot, event, impl)` 是 pure function，回傳 `{ snapshot, effects, changed }`。
