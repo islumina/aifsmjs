@@ -2,7 +2,7 @@
 
 All notable changes to aifsmjs are summarized here.
 
-## [Unreleased]
+## [0.7.1] - 2026-12-10
 
 - Fixed: `runtime.can(event)` now validates that `event` is a non-null, non-array object with a string `type` (throwing `InvalidDefinitionError`, matching `send()` and `reset()`), and `send()` / `reset()` / `can()` now reject function expandos carrying a `type` property.
 - Fixed: `defineMachine()` / `setup().defineMachine()` / `createMachine()` now validate `stateDef.on` when defined is a non-null, non-array object, throwing `InvalidDefinitionError` (`aifsmjs: state "<name>".on must be an object`) instead of silently ignoring numbers/booleans/arrays or iterating string characters.
