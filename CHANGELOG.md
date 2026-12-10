@@ -19,6 +19,7 @@ All notable changes to aifsmjs are summarized here.
 - Fixed: `createMachine()` takes a `MachineConfig` (the parameter type of `defineMachine`) instead of a `MachineDef`, so a definition that omits `context` type-checks (it already defaulted to `{}` at runtime) instead of failing with TS2345; this only widens the accepted type.
 - Fixed: a throwing `"error"` listener during async effect rejection handling no longer produces an unhandled promise rejection (later `"error"` listeners still run, and the throw is swallowed inside the fire-and-forget `.catch()` handler).
 - Fixed: `createRuntime()` now checks `options.middleware` by index so sparse arrays with empty slots are rejected with `InvalidDefinitionError` instead of passing `Array.prototype.every()` and failing later at dispatch.
+- Changed: enabled `minify: true` in `tsup.config.ts` (matching `aiecsjs`); measured gzip closures dropped to `index` 4,934 / 6,700 B, `guards` 905 / 1,500 B, `effects` 1,072 / 1,700 B, `inspect` 289 / 1,000 B, `replay` 2,455 / 3,300 B, `pbt` 6,519 / 8,800 B, and `timer` 718 / 1,200 B.
 
 ## [0.6.0] - 2026-09-29
 

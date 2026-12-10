@@ -24,6 +24,7 @@ export default defineConfig({
   // returns false across the subpath boundary. scripts/check-dist-subpaths.mjs
   // asserts this same-realm identity; mirrors aiecsjs's tsup config.
   splitting: true,
+  minify: true,
   target: "es2022",
   outDir: "dist",
 });

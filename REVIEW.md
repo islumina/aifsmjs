@@ -10,7 +10,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass.
 | P3 | Argument validation outside the definition/runtime boundary | Deferred | `step`, `replay`, `evalGuard`, `mergeContext`, the guard combinators, `runEffects`, the inspect middleware factories, the PBT properties and the shape of `on()`'s `signal` option trust their typed arguments, so misuse there can still surface as a bare `TypeError`. Deferred: an error class in the guards/inspect/replay closures and checks on the hot `step()` path cost bytes and time for callers that already pass typed values; STABILITY.md documents the boundary. |
 | — | Post-commit synchronous throws | Documented | A middleware, synchronous effect-handler or subscriber throw happens after commit: the snapshot stays committed, later notifications for that event are skipped and queued `send()`/`reset()` calls are dropped (README Sharp Edges, STABILITY.md). An opt-in safer mode is not planned for 0.6.x. |
 | — | Effect payloads are deep-frozen when middleware is configured | Documented | Kept from aifsmjs-5 so middleware cannot alter a payload before dispatch; an object passed as an effect payload is frozen with it (README Sharp Edges). The caller's event is never frozen. |
-| — | Size headroom | Note | 6,654 / 6,700 B (`dist/index.js`) and 8,718 / 8,800 B (`dist/pbt/index.js`) after this pass; budgets were raised for 0.6.0 with an itemised comment in `scripts/check-size.mjs`. |
+| — | Size headroom | Note | 4,934 / 6,700 B (`dist/index.js`) and 6,519 / 8,800 B (`dist/pbt/index.js`) after enabling `minify: true` in `tsup.config.ts` (budgets unchanged). |
 
 ## Fixed Summary
 
@@ -44,6 +44,7 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass.
 - 0.6.0 size: tsup's shared `__export` chunk (paid by every entry), the unreachable child parent-abort wiring and duplicated transition-pick/plain-object helpers were removed.
 - Unreleased: PBT `SendCommand.toString()` uses `fc.stringify`, so a `BigInt` or cyclic event payload no longer hides the counterexample behind `[object Object]` (2026-11 review F1).
 - Unreleased: `createMachine()` accepts `MachineConfig` like `defineMachine`, so omitting `context` type-checks (2026-11 review F2).
+- Unreleased: recorder logs distinguish sends and resets via `MiddlewareContext.kind` / `RecordedEntry.kind`, freeze a shallow copy of recorded events, and `replay()` restores the initial snapshot on `RESET_EVENT_TYPE` (`1d915ea`).
 - Unreleased: async effect rejection handling wraps `emit("error", ...)` in `try/catch`, so a throwing `"error"` listener still runs later listeners and never produces an unhandled promise rejection.
 - Unreleased: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
 
