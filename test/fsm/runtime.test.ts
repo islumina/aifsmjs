@@ -944,15 +944,21 @@ describe("argument validation at the runtime boundary (InvalidDefinitionError)",
     }
   });
 
-  it("send()/reset() reject an event that is not an object with a string type", () => {
+  it("send()/reset()/can() reject an event that is not an object with a string type", () => {
     const rt = createRuntime(def, makeImpl());
     const seen = vi.fn();
     rt.subscribe(seen);
-    for (const bad of [undefined, null, 5, "NEXT", { type: 1 }]) {
+    const fnExpando = Object.assign(() => {}, { type: "NEXT" });
+    for (const bad of [undefined, null, 5, "NEXT", { type: 1 }, fnExpando]) {
       expect(() => rt.send(loose(bad))).toThrow(InvalidDefinitionError);
+      expect(() => rt.can(loose(bad))).toThrow(InvalidDefinitionError);
     }
+    expect(() => rt.reset(loose(fnExpando))).toThrow(InvalidDefinitionError);
     expect(() => rt.send(loose(undefined))).toThrow(
       /aifsmjs: send\(\) event must be an object with a string type/,
+    );
+    expect(() => rt.can(loose(null))).toThrow(
+      /aifsmjs: can\(\) event must be an object with a string type/,
     );
     expect(() => rt.reset(loose(5))).toThrow(/aifsmjs: reset\(\) event must be an object/);
     expect(() => rt.reset()).not.toThrow();

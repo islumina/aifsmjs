@@ -16,7 +16,7 @@ export { initialSnapshot } from "./snapshot.js";
  * Thrown for an invalid machine definition and, since 0.6.0, for argument
  * misuse at the definition/runtime boundary (`defineMachine`,
  * `setup().defineMachine`, `createMachine`, `createRuntime`, and the
- * `send` / `reset` / `subscribe` / `on` / `onTransition` runtime methods).
+ * `send` / `reset` / `can` / `subscribe` / `on` / `onTransition` runtime methods).
  * Messages read `aifsmjs: <subject> must be <constraint>`.
  */
 export class InvalidDefinitionError extends Error {

@@ -1,6 +1,6 @@
 # aifsmjs Review
 
-Current review state after the 2026-09-29 ai*js 0.6.0 pass.
+Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Current Known Issues / Backlog
 
@@ -42,11 +42,12 @@ Current review state after the 2026-09-29 ai*js 0.6.0 pass.
 - 0.6.0: `after()` validates `ms`/`fn` and clamps delays above 2^31-1 ms (aifsmjs-17).
 - 0.6.0 family rules: listeners removed mid-dispatch are skipped; argument misuse at the definition/runtime boundary throws `InvalidDefinitionError`; `package.json` `exports` nest `types` under `import`/`require` with `.d.cts` types, checked by the recursive `verify-exports`.
 - 0.6.0 size: tsup's shared `__export` chunk (paid by every entry), the unreachable child parent-abort wiring and duplicated transition-pick/plain-object helpers were removed.
-- Unreleased: PBT `SendCommand.toString()` uses `fc.stringify`, so a `BigInt` or cyclic event payload no longer hides the counterexample behind `[object Object]` (2026-11 review F1).
-- Unreleased: `createMachine()` accepts `MachineConfig` like `defineMachine`, so omitting `context` type-checks (2026-11 review F2).
-- Unreleased: recorder logs distinguish sends and resets via `MiddlewareContext.kind` / `RecordedEntry.kind`, freeze a shallow copy of recorded events, and `replay()` restores the initial snapshot on `RESET_EVENT_TYPE` (`1d915ea`).
-- Unreleased: async effect rejection handling wraps `emit("error", ...)` in `try/catch`, so a throwing `"error"` listener still runs later listeners and never produces an unhandled promise rejection.
-- Unreleased: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
+- 0.7.0: PBT `SendCommand.toString()` uses `fc.stringify`, so a `BigInt` or cyclic event payload no longer hides the counterexample behind `[object Object]` (2026-11 review F1).
+- 0.7.0: `createMachine()` accepts `MachineConfig` like `defineMachine`, so omitting `context` type-checks (2026-11 review F2).
+- 0.7.0: recorder logs distinguish sends and resets via `MiddlewareContext.kind` / `RecordedEntry.kind`, freeze a shallow copy of recorded events, and `replay()` restores the initial snapshot on `RESET_EVENT_TYPE` (`1d915ea`).
+- 0.7.0: async effect rejection handling wraps `emit("error", ...)` in `try/catch`, so a throwing `"error"` listener still runs later listeners and never produces an unhandled promise rejection.
+- 0.7.0: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
+- `runtime.can(event)` validates `event` with `InvalidDefinitionError` matching `send()`/`reset()`, and non-object events (including function expandos and arrays) are rejected across `send()`/`reset()`/`can()`.
 
 ## Verification Baseline
 

@@ -297,15 +297,21 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     );
   }
 
+  function assertEvent(kind: string, event: unknown): asserts event is Evt {
+    if (
+      event === null ||
+      typeof event !== "object" ||
+      Array.isArray(event) ||
+      typeof (event as { type?: unknown }).type !== "string"
+    ) {
+      throw new InvalidDefinitionError(`${kind}() event must be an object with a string type`);
+    }
+  }
+
   function run(entry: Queued<Evt>): Snapshot<Ctx, States> {
     if (disposed) throw new RuntimeDisposedError();
-    if (
-      (entry.kind === "send" || entry.event !== undefined) &&
-      typeof entry.event?.type !== "string"
-    ) {
-      throw new InvalidDefinitionError(
-        `${entry.kind}() event must be an object with a string type`,
-      );
+    if (entry.kind === "send" || entry.event !== undefined) {
+      assertEvent(entry.kind, entry.event);
     }
     if (dispatching) {
       // Nested call: queue it and hand back what is committed right now.
@@ -407,7 +413,10 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     snapshot: () => snapshot,
     send: (event) => run({ kind: "send", event }),
     // Same candidate resolution as step(), without running any action.
-    can: (event) => !disposed && chooseTransition(def, snapshot, event, impl) !== undefined,
+    can(event) {
+      assertEvent("can", event);
+      return !disposed && chooseTransition(def, snapshot, event, impl) !== undefined;
+    },
     reset: (event) => run({ kind: "reset", event }),
     dispose,
     on,
