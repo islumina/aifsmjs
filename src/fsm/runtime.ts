@@ -181,8 +181,13 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
           // Never re-thrown: an unhandledRejection would crash Node >= 15 and
           // break fire-and-forget. With no 'error' listener (none registered,
           // or cleared by dispose()) it is discarded, with a dev-only warning.
-          if (eventListeners.error.size > 0) emit("error", { error: err, event });
-          else if (IS_DEV) {
+          if (eventListeners.error.size > 0) {
+            try {
+              emit("error", { error: err, event });
+            } catch {
+              /* swallow — never produce an unhandledRejection */
+            }
+          } else if (IS_DEV) {
             console.warn(
               'aifsmjs: unhandled async effect rejection; register runtime.on("error", ...)',
               err,

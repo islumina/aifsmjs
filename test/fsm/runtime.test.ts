@@ -746,7 +746,7 @@ describe("runtime events — per-listener isolation (aifsmjs-6)", () => {
     expect(calls).toEqual(["first", "second"]);
   });
 
-  it("a throwing 'error' listener does not skip later ones; its error still surfaces", async () => {
+  it("a throwing 'error' listener does not skip later ones and never produces an unhandledRejection", async () => {
     const runtime = createRuntime(machine, {
       actions: {
         fx: ({ enqueue }) => {
@@ -775,7 +775,7 @@ describe("runtime events — per-listener isolation (aifsmjs-6)", () => {
       process.off("unhandledRejection", onUnhandled);
     }
     expect(calls).toEqual(["first", "second"]);
-    expect((unhandled[0] as Error).message).toBe("listener-threw");
+    expect(unhandled).toEqual([]);
   });
 
   it("throwing 'transition' listeners still let later ones run before send() rethrows the first", () => {
