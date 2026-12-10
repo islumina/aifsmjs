@@ -26,9 +26,9 @@ export class InvalidDefinitionError extends Error {
   }
 }
 
-/** Throw `InvalidDefinitionError("<subject> must be an object")` unless `value` is a non-null object. */
+/** Throw `InvalidDefinitionError("<subject> must be an object")` unless `value` is a non-null, non-array object. */
 export function assertObject(value: unknown, subject: string): void {
-  if (value === null || typeof value !== "object") {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new InvalidDefinitionError(`${subject} must be an object`);
   }
 }
@@ -89,7 +89,8 @@ function validateDefinition<Ctx, Evt extends { type: string }, States extends st
         validateDefinition(sub as MachineDef<unknown, { type: string }, string>, seen);
       }
     }
-    if (!stateDef.on) continue;
+    if (stateDef.on === undefined) continue;
+    assertObject(stateDef.on, `state "${stateName}".on`);
     for (const [evtType, entry] of Object.entries(stateDef.on)) {
       const transitions = normalizeTransitions(entry);
       for (const t of transitions) {

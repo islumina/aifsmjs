@@ -48,6 +48,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 - 0.7.0: async effect rejection handling wraps `emit("error", ...)` in `try/catch`, so a throwing `"error"` listener still runs later listeners and never produces an unhandled promise rejection.
 - 0.7.0: `createRuntime()` validates `options.middleware` by index so sparse array holes throw `InvalidDefinitionError`.
 - `runtime.can(event)` validates `event` with `InvalidDefinitionError` matching `send()`/`reset()`, and non-object events (including function expandos and arrays) are rejected across `send()`/`reset()`/`can()`.
+- `defineMachine()` validates `stateDef.on` when defined with `assertObject()`, rejecting non-object `on` values (`123`, `"a"`, `null`, `false`, `[]`) with `InvalidDefinitionError`.
 
 ## Verification Baseline
 

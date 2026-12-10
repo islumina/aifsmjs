@@ -364,6 +364,14 @@ describe("defineMachine — argument shape (InvalidDefinitionError, not TypeErro
     );
   });
 
+  it("rejects a state whose `on` field is defined and not a plain object", () => {
+    for (const badOn of [123, "a", null, false, []]) {
+      expect(() =>
+        defineMachine(loose({ id: "m", initial: "a", states: { a: { on: badOn } } })),
+      ).toThrow(/aifsmjs: state "a"\.on must be an object/);
+    }
+  });
+
   it("rejects a transition that is neither a state name nor an object", () => {
     expect(() =>
       defineMachine(loose({ id: "m", initial: "a", states: { a: { on: { GO: null } } } })),
