@@ -54,6 +54,53 @@ describe.each([
     expect(clearTimeout).toHaveBeenCalledExactlyOnceWith(1);
   });
 
+  it("preserves the setup error when detaching the listener also throws", () => {
+    const signal = new AbortController().signal;
+    const failure = new RangeError("set failed");
+    const detach = vi.spyOn(signal, "removeEventListener").mockImplementation(() => {
+      throw new TypeError("detach failed");
+    });
+
+    expect(() =>
+      schedule(10, vi.fn(), {
+        signal,
+        setTimeout() {
+          throw failure;
+        },
+      }),
+    ).toThrow(failure);
+    expect(detach).toHaveBeenCalledOnce();
+  });
+
+  it("preserves the clear error when detaching the listener also throws", () => {
+    const signal = new AbortController().signal;
+    const failure = new RangeError("clear failed");
+    const detach = vi.spyOn(signal, "removeEventListener").mockImplementation(() => {
+      throw new TypeError("detach failed");
+    });
+    const handle = schedule(10, vi.fn(), {
+      signal,
+      setTimeout: () => 1,
+      clearTimeout() {
+        throw failure;
+      },
+    });
+
+    expect(() => handle.cancel()).toThrow(failure);
+    expect(detach).toHaveBeenCalledOnce();
+  });
+
+  it("retains a detach error after a successful clear", () => {
+    const signal = new AbortController().signal;
+    const failure = new TypeError("detach failed");
+    vi.spyOn(signal, "removeEventListener").mockImplementation(() => {
+      throw failure;
+    });
+    const handle = schedule(10, vi.fn(), { signal, setTimeout: () => 1, clearTimeout: vi.fn() });
+
+    expect(() => handle.cancel()).toThrow(failure);
+  });
+
   it("clears the returned handle when the signal aborts inside setTimeout", () => {
     const controller = new AbortController();
     const token = Symbol("timer");

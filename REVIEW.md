@@ -23,9 +23,9 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 - The READMEs and the InvalidActionResultError JSDoc reflect the replacement behaviour covered by the mergeContext tests.
 - The recorder copies the event type even when it is inherited or non-enumerable, preserving the transition during replay.
 - Runtime listener registration checks for abort or disposal after attaching the external abort listener and removes it if setup was interrupted.
-- An injected `clearTimeout` error propagates after the cancelled timer releases its abort listener and pending entry.
+- An injected `clearTimeout` error propagates after the cancelled timer releases its pending entry and attempts to detach its abort listener, even if detaching throws.
 - Both timer entry points honour a signal aborted during timer setup, including an injected timer that invokes its callback before returning.
-- Both timer entry points detach their abort listener if the injected `setTimeout` throws.
+- Both timer entry points attempt to detach their abort listener if the injected `setTimeout` throws and preserve the original error.
 - Async guards are rejected at definition/runtime boundaries.
 - Reset snapshot integrity and immutable snapshot behavior are covered.
 - Scheduler abort listeners are cleaned up after cancel/fire.
