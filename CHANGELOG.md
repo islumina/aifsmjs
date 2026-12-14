@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Docs: updated the form wizard description to match its back and next transitions and submit guard.
 - Docs: corrected the description of how the examples run under tsx.
 - Docs: aligned the sub-machine JSDoc with its stable status and documented when reset and re-entry create a fresh child.
 - Docs: specified which nested values are frozen in development snapshots.
