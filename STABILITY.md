@@ -29,7 +29,7 @@
 
 ## Recorder and replay
 
-`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy of the event. Nested payloads remain shared with the caller.
+`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy containing `type` and the event's own enumerable fields. For replay, store any payload fields used by guards or actions as own enumerable properties. Nested payloads remain shared with the caller.
 
 To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_TYPE }` for resets. An explicit `reset(event)` records the supplied event. Replay treats the sentinel type as reserved and restores `initialSnapshot(def)` without running entry actions or adding effects. Effects collected from earlier sends remain in the result.
 

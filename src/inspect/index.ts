@@ -52,6 +52,7 @@ export type RecordedEntry<Ctx, Evt, States extends string> = Readonly<{
 
 /**
  * Record each operation with a frozen shallow copy of its event.
+ * The copy includes the event type and own enumerable payload fields.
  * For replay, map entries with `kind === "reset"` to `{ type: RESET_EVENT_TYPE }`
  * and sends to `entry.event`. An explicit `reset(event)` records the supplied event.
  */
@@ -60,9 +61,11 @@ export function recorder<Ctx, Evt extends { type: string }, States extends strin
 ): Middleware<Ctx, Evt, States> {
   return (mw, next) => {
     next();
+    const event = { ...mw.event };
+    if (!Object.hasOwn(event, "type")) event.type = mw.event.type;
     sink.push({
       kind: mw.kind,
-      event: Object.freeze({ ...mw.event }),
+      event: Object.freeze(event),
       prev: mw.prev,
       next: mw.next,
       changed: mw.changed,

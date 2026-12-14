@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- The recorder copies the event type even when it is inherited or non-enumerable, preserving the transition during replay.
 - Runtime listener registration checks for abort or disposal after attaching the external abort listener and removes it if setup was interrupted.
 - An injected `clearTimeout` error propagates after the cancelled timer releases its abort listener and pending entry.
 - Both timer entry points honour a signal aborted during timer setup, including an injected timer that invokes its callback before returning.
