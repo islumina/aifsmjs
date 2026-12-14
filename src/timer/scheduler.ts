@@ -101,15 +101,20 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
     signal.addEventListener("abort", cancel, { once: true });
   }
 
-  timer.handle = st(() => {
-    fired = true;
-    /* v8 ignore next — defensive race guard: cancel() sets cancelled=true and clears the timer, but if a custom setTimeout fires after clear, this short-circuits fn(). */
-    if (cancelled) return;
-    // Detach the abort listener now that the timer has fired — the listener
-    // will never be invoked and must not accumulate on a reused signal.
-    if (signal !== undefined) signal.removeEventListener("abort", cancel);
-    fn();
-  }, clampDelay(ms));
+  try {
+    timer.handle = st(() => {
+      fired = true;
+      /* v8 ignore next — defensive race guard: cancel() sets cancelled=true and clears the timer, but if a custom setTimeout fires after clear, this short-circuits fn(). */
+      if (cancelled) return;
+      // Detach the abort listener now that the timer has fired — the listener
+      // will never be invoked and must not accumulate on a reused signal.
+      if (signal !== undefined) signal.removeEventListener("abort", cancel);
+      fn();
+    }, clampDelay(ms));
+  } catch (error) {
+    cancel();
+    throw error;
+  }
 
   return Object.freeze({ cancel });
 }
@@ -204,7 +209,13 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
         signal.addEventListener("abort", onAbort, { once: true });
       }
 
-      const inner = after(ms, wrapped, innerOpts);
+      let inner: AfterHandle;
+      try {
+        inner = after(ms, wrapped, innerOpts);
+      } catch (error) {
+        settle();
+        throw error;
+      }
 
       const handle: AfterHandle = Object.freeze({ cancel });
       slot.ref = handle;

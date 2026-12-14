@@ -2,6 +2,9 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [Unreleased]
+
+- Fixed: `after()` and `createScheduler().after()` detach their abort listener when the injected `setTimeout` throws.
 ## [0.7.1] - 2026-12-10
 
 - Fixed: `runtime.can(event)` now validates that `event` is a non-null, non-array object with a string `type` (throwing `InvalidDefinitionError`, matching `send()` and `reset()`), and `send()` / `reset()` / `can()` now reject function expandos carrying a `type` property.
