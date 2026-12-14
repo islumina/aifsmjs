@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Docs: clarified when an action merges, replaces or retains an object context.
 - Fixed: recorder logs preserve an inherited or non-enumerable event type, so a native `Event` can drive the same transition during replay.
 - Fixed: `on()` and `onTransition()` discard a pending registration and detach its abort listener if the signal aborts or the runtime is disposed during setup.
 - Fixed: A throwing `clearTimeout` now releases the cancelled timer's abort listener and scheduler entry. Its error still propagates, leaving later timers pending during `cancelAll()`.

@@ -84,7 +84,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - A nested `send()` returns the snapshot committed at the time of the call, not the outcome of its own event. Read `getSnapshot()` after the outermost call returns, or subscribe.
 - A listener removed while a notification is running (unsubscribe, `once`, `signal`, `dispose()`) is skipped for the rest of that round.
 - Middleware never freezes your event, but it deep-freezes effect descriptors, including any object you passed as a payload.
-- Actions on an object context must return a plain-object patch (or nothing); the merge keeps the context's prototype. Returning `false`, `0` or `""` throws `InvalidActionResultError`. Prefer plain-object contexts.
+- For an object context other than an array or binary view, a plain-object action result updates fields and keeps the context's prototype. An array or class instance replaces the context. A nullish result keeps the current context, and a non-nullish primitive throws `InvalidActionResultError`.
 - Sub-machine replacement builds the new child first: on init failure the old child stays live; on dispose failure the old child is already torn down and the new one is discarded.
 - `subRuntime()` can return a disposed child handle if external code disposed it; it is recreated only after the parent exits and re-enters the sub state.
 - `setup().defineMachine()` uses `NoInfer` so states infer from `keyof states`; keep regression tests for exact optional property configurations.

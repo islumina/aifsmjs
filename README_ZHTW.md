@@ -84,7 +84,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - 巢狀 `send()` 回傳的是呼叫當下已 commit 的 snapshot，而不是它自己 event 的結果。請在最外層呼叫回傳後再讀 `getSnapshot()`，或改用 subscribe。
 - 通知進行中被移除的 listener（unsubscribe、`once`、`signal`、`dispose()`）在該輪剩下的部分會被略過。
 - Middleware 不會凍結你的 event，但會深度凍結 effect descriptors，包含你當作 payload 傳入的物件。
-- Context 是物件時，action 必須回傳 plain-object patch（或不回傳）；合併會保留 context 的原型。回傳 `false`、`0` 或 `""` 會丟 `InvalidActionResultError`。建議使用 plain-object context。
+- 對於陣列與 binary view 以外的物件 context，action 回傳 plain object 會更新欄位並保留原型，回傳陣列或類別實例則會取代整個 context。回傳 `null` 或 `undefined` 會保留原值，其他 primitive 會拋出 `InvalidActionResultError`。
 - Sub-machine replacement 會先建立新 child：init failure 時舊 child 仍然有效；dispose failure 時舊 child 已被 teardown，新 child 會被捨棄。
 - 若外部自行 dispose child，`subRuntime()` 可能回傳 disposed handle；只有 parent 離開並重新進入 sub state 才會重建。
 - `setup().defineMachine()` 使用 `NoInfer`，讓 states 從 `keyof states` 推斷；請保留 exact optional property 的回歸測試。
