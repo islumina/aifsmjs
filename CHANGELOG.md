@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Fixed: `on()` and `onTransition()` discard a pending registration and detach its abort listener if the signal aborts or the runtime is disposed during setup.
 - Fixed: A throwing `clearTimeout` now releases the cancelled timer's abort listener and scheduler entry. Its error still propagates, leaving later timers pending during `cancelAll()`.
 - Fixed: Aborting inside an injected `setTimeout` cancels the timer as soon as its handle becomes available and leaves the scheduler with no pending entry. A failed clear after this abort still returns a cancelled handle.
 - Fixed: `after()` and `createScheduler().after()` detach their abort listener when the injected `setTimeout` throws.

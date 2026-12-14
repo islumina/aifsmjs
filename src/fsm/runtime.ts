@@ -351,6 +351,8 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     // once-handler that also passed a { signal } previously left the abort
     // listener attached until dispose()/abort (memory leak).
     const cleanup = (): void => {
+      // A synchronous abort during attachment belongs to the pending registration.
+      if (signal !== undefined && !detachAbort) return;
       target.delete(wrapped);
       if (detachAbort) {
         detachAbort();
@@ -369,8 +371,12 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     if (signal !== undefined) {
       signal.addEventListener("abort", cleanup, { once: true });
       detachAbort = () => signal.removeEventListener("abort", cleanup);
-      externalAbortCleanups.add(detachAbort);
     }
+    if (signal?.aborted || disposed) {
+      detachAbort?.();
+      return () => {};
+    }
+    if (detachAbort) externalAbortCleanups.add(detachAbort);
     target.add(wrapped);
     return cleanup;
   }
