@@ -52,7 +52,7 @@ Sub-machines are stable but sharp:
 - Entry constructs the new child before the old child is disposed; init failure leaves the old child live and the parent unchanged; dispose failure surfaces after the old child is torn down and the new child is discarded.
 - A `send()`/`reset()` on the parent from a child's listener during the parent's transition is queued until that transition has committed.
 - Sub definitions may reference themselves or each other only through non-initial states; `defineMachine` rejects a cycle through initial-state subs, which the runtime would otherwise boot without end.
-- External child disposal leaves a stale handle until the parent leaves/re-enters the state.
+- External child disposal leaves a stale handle. The parent creates a fresh child on entry into a sub state, including an external self-transition or a reset to an initial state with a sub.
 
 ## Drafts
 

@@ -34,7 +34,7 @@ export class RuntimeDisposedError extends Error {
  *   was emitted, no effects were dispatched.
  * - `phase: "dispose"` — the previous child's `dispose()` threw. The new
  *   child (if any) was discarded, the parent snapshot is not committed, and
- *   `subRuntime()` returns `undefined` until the sub state is re-entered.
+ *   `subRuntime()` returns `undefined` until the next entry or reset to a state with a sub.
  * - Never thrown from `runtime.dispose()` cascade (never-throws contract).
  *
  * @since 0.3.0

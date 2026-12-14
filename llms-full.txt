@@ -99,7 +99,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - Middleware never freezes your event, but it deep-freezes effect descriptors, including any object you passed as a payload.
 - For an object context other than an array or binary view, a plain-object action result updates fields and keeps the context's prototype. An array or class instance replaces the context. A nullish result keeps the current context, and a non-nullish primitive throws `InvalidActionResultError`.
 - Sub-machine replacement builds the new child first: on init failure the old child stays live; on dispose failure the old child is already torn down and the new one is discarded.
-- `subRuntime()` can return a disposed child handle if external code disposed it; it is recreated only after the parent exits and re-enters the sub state.
+- `subRuntime()` keeps returning an externally disposed child until the parent replaces it. Entering a state with a sub-machine creates a fresh child, including on an external self-transition or a reset to that state.
 - `setup().defineMachine()` uses `NoInfer` so states infer from `keyof states`; keep regression tests for exact optional property configurations.
 - `after()` throws `RangeError` for `NaN`, `Infinity` or a negative delay, and clamps delays above 2^31-1 ms (about 24.8 days). To mean "never", do not schedule.
 - Do not perform async I/O inside guards or actions. Send events from effects instead.
@@ -126,6 +126,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Docs: aligned the sub-machine JSDoc with its stable status and documented when reset and re-entry create a fresh child.
 - Docs: specified which nested values are frozen in development snapshots.
 - Docs: clarified when an action merges, replaces or retains an object context.
 - Fixed: recorder logs preserve an inherited or non-enumerable event type, so a native `Event` can drive the same transition during replay.
@@ -285,7 +286,7 @@ Sub-machines are stable but sharp:
 - Entry constructs the new child before the old child is disposed; init failure leaves the old child live and the parent unchanged; dispose failure surfaces after the old child is torn down and the new child is discarded.
 - A `send()`/`reset()` on the parent from a child's listener during the parent's transition is queued until that transition has committed.
 - Sub definitions may reference themselves or each other only through non-initial states; `defineMachine` rejects a cycle through initial-state subs, which the runtime would otherwise boot without end.
-- External child disposal leaves a stale handle until the parent leaves/re-enters the state.
+- External child disposal leaves a stale handle. The parent creates a fresh child on entry into a sub state, including an external self-transition or a reset to an initial state with a sub.
 
 ## Drafts
 

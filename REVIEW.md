@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- The READMEs, stability contract and public JSDoc cover child replacement on reset and external self-transition.
 - The stability contract and freezeSnapshot JSDoc describe the traversal of plain objects and arrays and the exception for binary views.
 - The READMEs and the InvalidActionResultError JSDoc reflect the replacement behaviour covered by the mergeContext tests.
 - The recorder copies the event type even when it is inherited or non-enumerable, preserving the transition during replay.

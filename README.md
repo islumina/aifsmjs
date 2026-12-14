@@ -86,7 +86,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - Middleware never freezes your event, but it deep-freezes effect descriptors, including any object you passed as a payload.
 - For an object context other than an array or binary view, a plain-object action result updates fields and keeps the context's prototype. An array or class instance replaces the context. A nullish result keeps the current context, and a non-nullish primitive throws `InvalidActionResultError`.
 - Sub-machine replacement builds the new child first: on init failure the old child stays live; on dispose failure the old child is already torn down and the new one is discarded.
-- `subRuntime()` can return a disposed child handle if external code disposed it; it is recreated only after the parent exits and re-enters the sub state.
+- `subRuntime()` keeps returning an externally disposed child until the parent replaces it. Entering a state with a sub-machine creates a fresh child, including on an external self-transition or a reset to that state.
 - `setup().defineMachine()` uses `NoInfer` so states infer from `keyof states`; keep regression tests for exact optional property configurations.
 - `after()` throws `RangeError` for `NaN`, `Infinity` or a negative delay, and clamps delays above 2^31-1 ms (about 24.8 days). To mean "never", do not schedule.
 - Do not perform async I/O inside guards or actions. Send events from effects instead.
