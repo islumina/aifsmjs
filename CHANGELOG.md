@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Docs: corrected the definition JSDoc to describe recursive sub-machine validation.
 - Docs: removed the obsolete Node 18 support claim from the PBT JSDoc.
 - Docs: updated the form wizard description to match its back and next transitions and submit guard.
 - Docs: corrected the description of how the examples run under tsx.

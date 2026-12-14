@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- The defineMachine JSDoc now covers validation of nested transitions, guards and initial sub-state cycles.
 - The context equality helper documentation no longer advertises an older Node version than package.json supports.
 - The example index and form wizard header describe the implemented transitions and validation.
 - The examples guide distinguishes running TypeScript with tsx from checking types.
