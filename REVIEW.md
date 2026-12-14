@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- The stability contract and freezeSnapshot JSDoc describe the traversal of plain objects and arrays and the exception for binary views.
 - The READMEs and the InvalidActionResultError JSDoc reflect the replacement behaviour covered by the mergeContext tests.
 - The recorder copies the event type even when it is inherited or non-enumerable, preserving the transition during replay.
 - Runtime listener registration checks for abort or disposal after attaching the external abort listener and removes it if setup was interrupted.

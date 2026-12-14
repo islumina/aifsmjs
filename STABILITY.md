@@ -41,7 +41,7 @@ To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_T
 
 Snapshot freezing is depth-dependent on `NODE_ENV`:
 
-- **Dev** (`NODE_ENV !== "production"`): the whole snapshot tree is deep-frozen, so accidental nested mutation throws immediately.
+- **Dev** (`NODE_ENV !== "production"`): the snapshot and plain data it reaches are frozen. Traversal follows array elements and own enumerable string-keyed fields of plain objects. Class instances and collections are frozen at the object level. Their nested fields, `Map` and `Set` entries, and binary views remain caller-owned.
 - **Production** (`NODE_ENV === "production"`): only the **top-level** snapshot object is frozen (`Object.freeze`). Nested `context` is **caller-owned and not deeply frozen** — treat it as read-only by convention; the library does not enforce immutability of nested context in prod.
 
 ## Sub-machines
