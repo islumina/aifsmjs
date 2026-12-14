@@ -45,10 +45,11 @@ export function deepFreeze<T>(value: T): T {
 }
 
 /**
- * Freeze the snapshot. In dev, recurse through array elements and the own
- * enumerable string-keyed fields of plain objects. Other objects are frozen
- * shallowly, with binary views left untouched. Production freezes the snapshot
- * itself.
+ * Freeze a freshly built snapshot. In dev, recurse through array elements and
+ * the own enumerable string-keyed fields of plain objects so accidental writes
+ * to frozen properties throw immediately in strict mode. Other objects are
+ * frozen shallowly, with binary views left untouched. In production only the
+ * top object is frozen, avoiding the cost of walking the context.
  */
 export function freezeSnapshot<C, S extends string>(snap: Snapshot<C, S>): Snapshot<C, S> {
   // IS_DEV is always true in vitest; the production branch (`Object.freeze`)

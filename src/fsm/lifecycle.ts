@@ -28,6 +28,7 @@ export class UnknownActionError extends Error {
  * when an action returns a non-nullish primitive (`false`, `0`, `""`, ...) as
  * the patch for an object context other than an array or binary view.
  * Plain-object patches merge, and non-plain objects replace the context.
+ * An `undefined` or `null` patch leaves the context unchanged.
  *
  * `actionName` is the string ref, the inline function's name, or `"<inline>"`
  * for an anonymous inline action (mirrors guard naming).

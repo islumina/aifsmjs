@@ -94,6 +94,8 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
   // reads the still-unset handle in that path.
   const timer: { handle?: ReturnType<typeof st> } = {};
 
+  // Detach the abort listener so a reused signal does not accumulate dead
+  // closures after this timer is cancelled.
   const detachAbort = () => {
     if (signal !== undefined) signal.removeEventListener("abort", cancel);
   };
@@ -245,7 +247,11 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       const handle: AfterHandle = Object.freeze({ cancel });
       slot.ref = handle;
 
-      // A custom setTimeout can fire or abort before returning its handle.
+      // Path c (sync-fire): a custom setTimeout may fire `wrapped` inline,
+      // during the after() call above — before we reach here. In that case the
+      // timer is already done; adding it now would leave a permanent dead
+      // entry. Only track timers that are still live.
+      // A custom setTimeout may also abort before returning its handle.
       // Finish any cancellation that had to wait for the inner handle.
       if (settled) attemptCleanup(inner.cancel);
       else pending.add(handle);

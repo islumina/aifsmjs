@@ -322,9 +322,10 @@ export interface Runtime<Ctx, Evt extends { type: string }, States extends strin
    * The returned Runtime is typed at the loosest sub-machine signature.
    * Caller casts to the concrete sub type.
    *
-   * The handle can refer to an externally disposed child. On entry into a
-   * state with a sub, including an external self-transition or a reset to
-   * that state, the parent constructs a fresh child.
+   * The handle can refer to an externally disposed child. On entry or re-entry
+   * into a state with `sub`, including an external self-transition or a reset
+   * to that state, the parent constructs a fresh sub-Runtime. Previous sub-Runtime
+   * references held by the caller are stale and MUST NOT be used (disposed).
    */
   subRuntime(): Runtime<unknown, { type: string }, string> | undefined;
   /**
