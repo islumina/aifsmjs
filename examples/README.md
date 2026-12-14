@@ -25,7 +25,7 @@ pnpm example:form-wizard      # 04-form-wizard
 
 ## Notes
 
-- Examples import from `../../src/...` (TypeScript sources) and are run by
-  `tsx`, so type-checks happen at run time too.
+- `tsx` transpiles and runs each example directly from its TypeScript sources.
+  Static type checking is a separate step.
 - For real applications, import from `aifsmjs`, `aifsmjs/guards`,
   `aifsmjs/inspect`, etc.

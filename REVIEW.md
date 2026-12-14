@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- The examples guide distinguishes running TypeScript with tsx from checking types.
 - The READMEs, stability contract and public JSDoc cover child replacement on reset and external self-transition.
 - The stability contract and freezeSnapshot JSDoc describe the traversal of plain objects and arrays and the exception for binary views.
 - The READMEs and the InvalidActionResultError JSDoc reflect the replacement behaviour covered by the mergeContext tests.

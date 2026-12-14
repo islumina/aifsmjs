@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Docs: corrected the description of how the examples run under tsx.
 - Docs: aligned the sub-machine JSDoc with its stable status and documented when reset and re-entry create a fresh child.
 - Docs: specified which nested values are frozen in development snapshots.
 - Docs: clarified when an action merges, replaces or retains an object context.
