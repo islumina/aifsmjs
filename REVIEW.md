@@ -1,6 +1,6 @@
 # aifsmjs Review
 
-Current review state after the 2026-12-10 ai*js 0.7.0 pass.
+Current review state after the 2026-12-14 review of 0.7.1.
 
 ## Current Known Issues / Backlog
 
@@ -10,6 +10,12 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 | P3 | Argument validation outside the definition/runtime boundary | Deferred | `step`, `replay`, `evalGuard`, `mergeContext`, the guard combinators, `runEffects`, the inspect middleware factories, the PBT properties and the shape of `on()`'s `signal` option trust their typed arguments, so misuse there can still surface as a bare `TypeError`. Deferred: an error class in the guards/inspect/replay closures and checks on the hot `step()` path cost bytes and time for callers that already pass typed values; STABILITY.md documents the boundary. |
 | — | Post-commit synchronous throws | Documented | A middleware, synchronous effect-handler or subscriber throw happens after commit: the snapshot stays committed, later notifications for that event are skipped and queued `send()`/`reset()` calls are dropped (README Sharp Edges, STABILITY.md). An opt-in safer mode is not planned for 0.6.x. |
 | — | Effect payloads are deep-frozen when middleware is configured | Documented | Kept from aifsmjs-5 so middleware cannot alter a payload before dispatch; an object passed as an effect payload is frozen with it (README Sharp Edges). The caller's event is never frozen. |
+| P3 | Null sub-machine definition | Deferred | A null `sub` currently throws `TypeError`. Reporting `InvalidDefinitionError` would change the error class seen by JavaScript callers. |
+| P2 | Empty string as a guard reference | Deferred | An empty guard name is treated as an unguarded transition. Resolving it would change transitions and could introduce `UnknownGuardError` for existing definitions. |
+| P2 | Rejected promises from invalid async guards | Deferred | A synchronous guard returning a rejected promise throws `AsyncGuardError` and leaves the rejection visible to the host. Observing the rejection would change host error reporting and could invoke a custom thenable. |
+| P2 | Standalone `runEffects` with mixed failures | Deferred | A later synchronous throw prevents returning promises from earlier handlers. Consuming their rejections would change host error reporting. |
+| P3 | Inline guards in `guardsFalseNoTransition` | Deferred | The property forces named guards false but still invokes inline guards. Forcing inline guards false would change callback execution and the property’s existing tested verdict. |
+| P3 | Undefined handle from an injected timer | Deferred | Cancellation suppresses delivery but skips `clearTimeout(undefined)`. Calling a custom clear hook on this path could introduce a throw. |
 | — | Size headroom | Note | 4,934 / 6,700 B (`dist/index.js`) and 6,519 / 8,800 B (`dist/pbt/index.js`) after enabling `minify: true` in `tsup.config.ts` (budgets unchanged). |
 
 ## Fixed Summary
