@@ -97,10 +97,11 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
   const cancel = () => {
     if (fired || cancelled) return;
     cancelled = true;
-    if (timer.handle !== undefined) ct(timer.handle);
-    // Detach the abort listener so a reused signal does not accumulate dead
-    // closures after this timer is cancelled.
-    if (signal !== undefined) signal.removeEventListener("abort", cancel);
+    try {
+      if (timer.handle !== undefined) ct(timer.handle);
+    } finally {
+      if (signal !== undefined) signal.removeEventListener("abort", cancel);
+    }
   };
 
   // Attach BEFORE scheduling `st(...)` so a malformed signal whose
@@ -208,8 +209,11 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // Scheduler-level cancel: cancel the inner timer AND drop from pending
       // AND detach the abort listener. Registered on the abort path too.
       const cancel = () => {
-        inner?.cancel();
-        settle();
+        try {
+          inner?.cancel();
+        } finally {
+          settle();
+        }
       };
       function onAbort() {
         cancel();

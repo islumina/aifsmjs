@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- An injected `clearTimeout` error propagates after the cancelled timer releases its abort listener and pending entry.
 - Both timer entry points honour a signal aborted during timer setup, including an injected timer that invokes its callback before returning.
 - Both timer entry points detach their abort listener if the injected `setTimeout` throws.
 - Async guards are rejected at definition/runtime boundaries.
