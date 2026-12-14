@@ -16,4 +16,82 @@ describe.each([
     expect(() => schedule(10, vi.fn(), { signal, setTimeout })).toThrow(failure);
     expect(getEventListeners(signal, "abort")).toHaveLength(0);
   });
+
+  it("returns a cancelled handle when clearing after a setup-time abort throws", () => {
+    const controller = new AbortController();
+    const clearTimeout = vi.fn(() => {
+      throw new Error("host could not clear timer");
+    });
+    const fn = vi.fn();
+    let fire: (() => void) | undefined;
+    const handle = schedule(10, fn, {
+      signal: controller.signal,
+      setTimeout(callback) {
+        fire = callback;
+        controller.abort();
+        return 1;
+      },
+      clearTimeout,
+    });
+
+    handle.cancel();
+    fire?.();
+    expect(fn).not.toHaveBeenCalled();
+    expect(clearTimeout).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("clears the returned handle when the signal aborts inside setTimeout", () => {
+    const controller = new AbortController();
+    const token = Symbol("timer");
+    const clearTimeout = vi.fn();
+    const fn = vi.fn();
+    let fire: (() => void) | undefined;
+    const handle = schedule(10, fn, {
+      signal: controller.signal,
+      setTimeout(callback) {
+        fire = callback;
+        controller.abort();
+        return token;
+      },
+      clearTimeout,
+    });
+
+    expect(clearTimeout).toHaveBeenCalledExactlyOnceWith(token);
+    fire?.();
+    handle.cancel();
+    expect(fn).not.toHaveBeenCalled();
+    expect(clearTimeout).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("does not track a timer aborted before setTimeout returns", () => {
+  const scheduler = createScheduler();
+  const controller = new AbortController();
+  scheduler.after(0, vi.fn(), {
+    signal: controller.signal,
+    setTimeout() {
+      controller.abort();
+      return 0;
+    },
+    clearTimeout: vi.fn(),
+  });
+
+  expect(scheduler.size).toBe(0);
+});
+
+it("does not track or deliver a timer that aborts then fires during scheduler setup", () => {
+  const scheduler = createScheduler();
+  const controller = new AbortController();
+  const fn = vi.fn();
+  scheduler.after(0, fn, {
+    signal: controller.signal,
+    setTimeout(callback) {
+      controller.abort();
+      callback();
+      return 0;
+    },
+  });
+
+  expect(scheduler.size).toBe(0);
+  expect(fn).not.toHaveBeenCalled();
 });

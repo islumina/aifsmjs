@@ -14,6 +14,7 @@ Current review state after the 2026-12-10 ai*js 0.7.0 pass.
 
 ## Fixed Summary
 
+- Both timer entry points honour a signal aborted during timer setup, including an injected timer that invokes its callback before returning.
 - Both timer entry points detach their abort listener if the injected `setTimeout` throws.
 - Async guards are rejected at definition/runtime boundaries.
 - Reset snapshot integrity and immutable snapshot behavior are covered.

@@ -126,7 +126,9 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Fixed: Aborting inside an injected `setTimeout` cancels the timer as soon as its handle becomes available and leaves the scheduler with no pending entry. A failed clear after this abort still returns a cancelled handle.
 - Fixed: `after()` and `createScheduler().after()` detach their abort listener when the injected `setTimeout` throws.
+
 ## [0.7.1] - 2026-12-10
 
 - Fixed: `runtime.can(event)` now validates that `event` is a non-null, non-array object with a string `type` (throwing `InvalidDefinitionError`, matching `send()` and `reset()`), and `send()` / `reset()` / `can()` now reject function expandos carrying a `type` property.
