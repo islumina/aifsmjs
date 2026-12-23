@@ -2,7 +2,7 @@
 
 All notable changes to aifsmjs are summarized here.
 
-## [Unreleased]
+## [0.7.2] - 2026-12-23
 
 - Docs: corrected the definition JSDoc to describe recursive sub-machine validation.
 - Docs: removed the obsolete Node 18 support claim from the PBT JSDoc.
