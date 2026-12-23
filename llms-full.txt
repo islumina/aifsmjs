@@ -97,9 +97,9 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - A nested `send()` returns the snapshot committed at the time of the call, not the outcome of its own event. Read `getSnapshot()` after the outermost call returns, or subscribe.
 - A listener removed while a notification is running (unsubscribe, `once`, `signal`, `dispose()`) is skipped for the rest of that round.
 - Middleware never freezes your event, but it deep-freezes effect descriptors, including any object you passed as a payload.
-- Actions on an object context must return a plain-object patch (or nothing); the merge keeps the context's prototype. Returning `false`, `0` or `""` throws `InvalidActionResultError`. Prefer plain-object contexts.
+- For an object context other than an array or binary view, a plain-object action result updates fields and keeps the context's prototype. An array or class instance replaces the context. A nullish result keeps the current context, and a non-nullish primitive throws `InvalidActionResultError`.
 - Sub-machine replacement builds the new child first: on init failure the old child stays live; on dispose failure the old child is already torn down and the new one is discarded.
-- `subRuntime()` can return a disposed child handle if external code disposed it; it is recreated only after the parent exits and re-enters the sub state.
+- `subRuntime()` keeps returning an externally disposed child until the parent replaces it. Entering a state with a sub-machine creates a fresh child, including on an external self-transition or a reset to that state.
 - `setup().defineMachine()` uses `NoInfer` so states infer from `keyof states`; keep regression tests for exact optional property configurations.
 - `after()` throws `RangeError` for `NaN`, `Infinity` or a negative delay, and clamps delays above 2^31-1 ms (about 24.8 days). To mean "never", do not schedule.
 - Do not perform async I/O inside guards or actions. Send events from effects instead.
@@ -123,6 +123,21 @@ MIT
 # Changelog
 
 All notable changes to aifsmjs are summarized here.
+
+## [Unreleased]
+
+- Docs: corrected the definition JSDoc to describe recursive sub-machine validation.
+- Docs: removed the obsolete Node 18 support claim from the PBT JSDoc.
+- Docs: updated the form wizard description to match its back and next transitions and submit guard.
+- Docs: corrected the description of how the examples run under tsx.
+- Docs: aligned the sub-machine JSDoc with its stable status and documented when reset and re-entry create a fresh child.
+- Docs: specified which nested values are frozen in development snapshots.
+- Docs: clarified when an action merges, replaces or retains an object context.
+- Fixed: recorder logs preserve an inherited or non-enumerable event type, so a native `Event` can drive the same transition during replay.
+- Fixed: `on()` and `onTransition()` discard a pending registration and detach its abort listener if the signal aborts or the runtime is disposed during setup.
+- Fixed: A throwing `clearTimeout` now releases the cancelled timer's abort listener and scheduler entry. Its original error still propagates if detaching the signal also throws, leaving later timers pending during `cancelAll()`.
+- Fixed: Aborting inside an injected `setTimeout` cancels the timer as soon as its handle becomes available and leaves the scheduler with no pending entry. A failed clear after this abort still returns a cancelled handle.
+- Fixed: `after()` and `createScheduler().after()` attempt to detach their abort listener when the injected `setTimeout` throws and preserve its original error.
 
 ## [0.7.1] - 2026-12-10
 
@@ -252,7 +267,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## Recorder and replay
 
-`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy of the event. Nested payloads remain shared with the caller.
+`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy containing `type` and the event's own enumerable fields. For replay, store any payload fields used by guards or actions as own enumerable properties. Nested payloads remain shared with the caller.
 
 To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_TYPE }` for resets. An explicit `reset(event)` records the supplied event. Replay treats the sentinel type as reserved and restores `initialSnapshot(def)` without running entry actions or adding effects. Effects collected from earlier sends remain in the result.
 
@@ -264,7 +279,7 @@ To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_T
 
 Snapshot freezing is depth-dependent on `NODE_ENV`:
 
-- **Dev** (`NODE_ENV !== "production"`): the whole snapshot tree is deep-frozen, so accidental nested mutation throws immediately.
+- **Dev** (`NODE_ENV !== "production"`): the snapshot and plain data it reaches are frozen. Traversal follows array elements and own enumerable string-keyed fields of plain objects. Class instances and collections are frozen at the object level. Their nested fields, `Map` and `Set` entries, and binary views remain caller-owned.
 - **Production** (`NODE_ENV === "production"`): only the **top-level** snapshot object is frozen (`Object.freeze`). Nested `context` is **caller-owned and not deeply frozen** — treat it as read-only by convention; the library does not enforce immutability of nested context in prod.
 
 ## Sub-machines
@@ -275,7 +290,7 @@ Sub-machines are stable but sharp:
 - Entry constructs the new child before the old child is disposed; init failure leaves the old child live and the parent unchanged; dispose failure surfaces after the old child is torn down and the new child is discarded.
 - A `send()`/`reset()` on the parent from a child's listener during the parent's transition is queued until that transition has committed.
 - Sub definitions may reference themselves or each other only through non-initial states; `defineMachine` rejects a cycle through initial-state subs, which the runtime would otherwise boot without end.
-- External child disposal leaves a stale handle until the parent leaves/re-enters the state.
+- External child disposal leaves a stale handle. The parent creates a fresh child on entry into a sub state, including an external self-transition or a reset to an initial state with a sub.
 
 ## Drafts
 
@@ -344,12 +359,12 @@ pnpm example:form-wizard      # 04-form-wizard
 | 01 | [traffic-light](https://github.com/islumina/aifsmjs/blob/main/examples/01-traffic-light/index.ts) | Minimal `setup → defineMachine → createRuntime → send` loop with `assign` and a snapshot subscriber. | Cyclic scene flow (loading → menu → playing → result → loading) — or any 3-state cycle. |
 | 02 | [approval-workflow](https://github.com/islumina/aifsmjs/blob/main/examples/02-approval-workflow/index.ts) | Multi-candidate guarded transitions (`and([...])`), effects + handlers, `persist` + `recorder` middleware, and `replay()` to reproduce the final snapshot. | Document approval, ticket triage, turn-based games with branching outcomes + post-mortem replay. |
 | 03 | [checkout-funnel](https://github.com/islumina/aifsmjs/blob/main/examples/03-checkout-funnel/index.ts) | E-commerce checkout: cart → shipping → payment → review → confirmed. Per-stage validation as guards, payment + analytics as effects, full replay of the funnel. | Plain web app — no canvas, no game loop. Demonstrates that aifsmjs models classic UX funnels. |
-| 04 | [form-wizard](https://github.com/islumina/aifsmjs/blob/main/examples/04-form-wizard/index.ts) | Multi-step form wizard with back / next / jump-to-step navigation. Per-step validation, draft persistence via the `persist` middleware. | Account onboarding, settings editor, multi-page survey. |
+| 04 | [form-wizard](https://github.com/islumina/aifsmjs/blob/main/examples/04-form-wizard/index.ts) | Multi-step form wizard with back and next transitions. Per-step validation, draft persistence via the `persist` middleware. | Account onboarding, settings editor, multi-page survey. |
 
 ## Notes
 
-- Examples import from `../../src/...` (TypeScript sources) and are run by
-  `tsx`, so type-checks happen at run time too.
+- `tsx` transpiles and runs each example directly from its TypeScript sources.
+  Static type checking is a separate step.
 - For real applications, import from `aifsmjs`, `aifsmjs/guards`,
   `aifsmjs/inspect`, etc.
 

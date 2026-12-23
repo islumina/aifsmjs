@@ -29,7 +29,7 @@
 
 ## Recorder and replay
 
-`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy of the event. Nested payloads remain shared with the caller.
+`MiddlewareContext.kind` and `RecordedEntry.kind` identify the committed operation as `"send"` or `"reset"`. The recorder freezes a shallow copy containing `type` and the event's own enumerable fields. For replay, store any payload fields used by guards or actions as own enumerable properties. Nested payloads remain shared with the caller.
 
 To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_TYPE }` for resets. An explicit `reset(event)` records the supplied event. Replay treats the sentinel type as reserved and restores `initialSnapshot(def)` without running entry actions or adding effects. Effects collected from earlier sends remain in the result.
 
@@ -41,7 +41,7 @@ To replay a recorder log, use `entry.event` for sends and `{ type: RESET_EVENT_T
 
 Snapshot freezing is depth-dependent on `NODE_ENV`:
 
-- **Dev** (`NODE_ENV !== "production"`): the whole snapshot tree is deep-frozen, so accidental nested mutation throws immediately.
+- **Dev** (`NODE_ENV !== "production"`): the snapshot and plain data it reaches are frozen. Traversal follows array elements and own enumerable string-keyed fields of plain objects. Class instances and collections are frozen at the object level. Their nested fields, `Map` and `Set` entries, and binary views remain caller-owned.
 - **Production** (`NODE_ENV === "production"`): only the **top-level** snapshot object is frozen (`Object.freeze`). Nested `context` is **caller-owned and not deeply frozen** — treat it as read-only by convention; the library does not enforce immutability of nested context in prod.
 
 ## Sub-machines
@@ -52,7 +52,7 @@ Sub-machines are stable but sharp:
 - Entry constructs the new child before the old child is disposed; init failure leaves the old child live and the parent unchanged; dispose failure surfaces after the old child is torn down and the new child is discarded.
 - A `send()`/`reset()` on the parent from a child's listener during the parent's transition is queued until that transition has committed.
 - Sub definitions may reference themselves or each other only through non-initial states; `defineMachine` rejects a cycle through initial-state subs, which the runtime would otherwise boot without end.
-- External child disposal leaves a stale handle until the parent leaves/re-enters the state.
+- External child disposal leaves a stale handle. The parent creates a fresh child on entry into a sub state, including an external self-transition or a reset to an initial state with a sub.
 
 ## Drafts
 

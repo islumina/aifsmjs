@@ -2,6 +2,21 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [Unreleased]
+
+- Docs: corrected the definition JSDoc to describe recursive sub-machine validation.
+- Docs: removed the obsolete Node 18 support claim from the PBT JSDoc.
+- Docs: updated the form wizard description to match its back and next transitions and submit guard.
+- Docs: corrected the description of how the examples run under tsx.
+- Docs: aligned the sub-machine JSDoc with its stable status and documented when reset and re-entry create a fresh child.
+- Docs: specified which nested values are frozen in development snapshots.
+- Docs: clarified when an action merges, replaces or retains an object context.
+- Fixed: recorder logs preserve an inherited or non-enumerable event type, so a native `Event` can drive the same transition during replay.
+- Fixed: `on()` and `onTransition()` discard a pending registration and detach its abort listener if the signal aborts or the runtime is disposed during setup.
+- Fixed: A throwing `clearTimeout` now releases the cancelled timer's abort listener and scheduler entry. Its original error still propagates if detaching the signal also throws, leaving later timers pending during `cancelAll()`.
+- Fixed: Aborting inside an injected `setTimeout` cancels the timer as soon as its handle becomes available and leaves the scheduler with no pending entry. A failed clear after this abort still returns a cancelled handle.
+- Fixed: `after()` and `createScheduler().after()` attempt to detach their abort listener when the injected `setTimeout` throws and preserve its original error.
+
 ## [0.7.1] - 2026-12-10
 
 - Fixed: `runtime.can(event)` now validates that `event` is a non-null, non-array object with a string `type` (throwing `InvalidDefinitionError`, matching `send()` and `reset()`), and `send()` / `reset()` / `can()` now reject function expandos carrying a `type` property.

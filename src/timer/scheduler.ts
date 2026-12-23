@@ -39,6 +39,16 @@ function checkArgs(ms: unknown, fn: unknown): void {
   if (typeof fn !== "function") throw new TypeError("aifsmjs: after() fn must be a function");
 }
 
+// During rollback or a delayed abort, a secondary cleanup error must not
+// replace the original error or turn an already-cancelled timer into a throw.
+function attemptCleanup(cleanup: () => void): void {
+  try {
+    cleanup();
+  } catch {
+    // The timer no longer delivers its callback.
+  }
+}
+
 function resolveTimers(opts: AfterOptions | undefined): {
   st: SetTimeoutFn;
   ct: ClearTimeoutFn;
@@ -84,13 +94,22 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
   // reads the still-unset handle in that path.
   const timer: { handle?: ReturnType<typeof st> } = {};
 
+  // Detach the abort listener so a reused signal does not accumulate dead
+  // closures after this timer is cancelled.
+  const detachAbort = () => {
+    if (signal !== undefined) signal.removeEventListener("abort", cancel);
+  };
+
   const cancel = () => {
     if (fired || cancelled) return;
     cancelled = true;
-    if (timer.handle !== undefined) ct(timer.handle);
-    // Detach the abort listener so a reused signal does not accumulate dead
-    // closures after this timer is cancelled.
-    if (signal !== undefined) signal.removeEventListener("abort", cancel);
+    try {
+      if (timer.handle !== undefined) ct(timer.handle);
+    } catch (error) {
+      attemptCleanup(detachAbort);
+      throw error;
+    }
+    detachAbort();
   };
 
   // Attach BEFORE scheduling `st(...)` so a malformed signal whose
@@ -101,16 +120,25 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
     signal.addEventListener("abort", cancel, { once: true });
   }
 
-  timer.handle = st(() => {
-    fired = true;
-    /* v8 ignore next — defensive race guard: cancel() sets cancelled=true and clears the timer, but if a custom setTimeout fires after clear, this short-circuits fn(). */
-    if (cancelled) return;
-    // Detach the abort listener now that the timer has fired — the listener
-    // will never be invoked and must not accumulate on a reused signal.
-    if (signal !== undefined) signal.removeEventListener("abort", cancel);
-    fn();
-  }, clampDelay(ms));
+  try {
+    timer.handle = st(() => {
+      fired = true;
+      /* v8 ignore next — defensive race guard: cancel() sets cancelled=true and clears the timer, but if a custom setTimeout fires after clear, this short-circuits fn(). */
+      if (cancelled) return;
+      // Detach the abort listener now that the timer has fired — the listener
+      // will never be invoked and must not accumulate on a reused signal.
+      detachAbort();
+      fn();
+    }, clampDelay(ms));
+  } catch (error) {
+    attemptCleanup(cancel);
+    throw error;
+  }
 
+  // A custom setTimeout may abort the signal before returning its handle.
+  if (cancelled && !fired && timer.handle !== undefined) {
+    attemptCleanup(() => ct(timer.handle));
+  }
   return Object.freeze({ cancel });
 }
 
@@ -165,7 +193,7 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // Forward-reference slot so `wrapped`/`cancel` can find the tracked
       // handle before it is constructed below.
       const slot: { ref?: AfterHandle } = {};
-      let fired = false;
+      let inner: AfterHandle | undefined;
       let settled = false; // true once removed from pending (fire or cancel)
 
       const detachAbort = () => {
@@ -181,7 +209,7 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       };
 
       const wrapped = () => {
-        fired = true;
+        if (settled) return;
         settle();
         fn();
       };
@@ -189,7 +217,12 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // Scheduler-level cancel: cancel the inner timer AND drop from pending
       // AND detach the abort listener. Registered on the abort path too.
       const cancel = () => {
-        inner.cancel();
+        try {
+          inner?.cancel();
+        } catch (error) {
+          attemptCleanup(settle);
+          throw error;
+        }
         settle();
       };
       function onAbort() {
@@ -204,7 +237,12 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
         signal.addEventListener("abort", onAbort, { once: true });
       }
 
-      const inner = after(ms, wrapped, innerOpts);
+      try {
+        inner = after(ms, wrapped, innerOpts);
+      } catch (error) {
+        attemptCleanup(settle);
+        throw error;
+      }
 
       const handle: AfterHandle = Object.freeze({ cancel });
       slot.ref = handle;
@@ -213,9 +251,10 @@ export function createScheduler(defaults?: AfterOptions): Scheduler {
       // during the after() call above — before we reach here. In that case the
       // timer is already done; adding it now would leave a permanent dead
       // entry. Only track timers that are still live.
-      if (!fired) {
-        pending.add(handle);
-      }
+      // A custom setTimeout may also abort before returning its handle.
+      // Finish any cancellation that had to wait for the inner handle.
+      if (settled) attemptCleanup(inner.cancel);
+      else pending.add(handle);
 
       return handle;
     },

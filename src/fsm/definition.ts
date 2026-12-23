@@ -129,7 +129,9 @@ function validateDefinition<Ctx, Evt extends { type: string }, States extends st
 /**
  * Validate a machine definition shape and return it. When `context` is
  * provided the same reference is returned; when it is omitted a shallow copy
- * with `context: {}` is returned. Validation is intentionally shallow.
+ * with `context: {}` is returned. Validation follows sub-machine definitions,
+ * checks transition targets and declared async guards, and rejects cycles
+ * through initial sub-states.
  *
  * Two call forms:
  *

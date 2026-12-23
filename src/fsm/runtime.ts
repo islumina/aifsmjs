@@ -34,7 +34,7 @@ export class RuntimeDisposedError extends Error {
  *   was emitted, no effects were dispatched.
  * - `phase: "dispose"` — the previous child's `dispose()` threw. The new
  *   child (if any) was discarded, the parent snapshot is not committed, and
- *   `subRuntime()` returns `undefined` until the sub state is re-entered.
+ *   `subRuntime()` returns `undefined` until the next entry or reset to a state with a sub.
  * - Never thrown from `runtime.dispose()` cascade (never-throws contract).
  *
  * @since 0.3.0
@@ -351,6 +351,8 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     // once-handler that also passed a { signal } previously left the abort
     // listener attached until dispose()/abort (memory leak).
     const cleanup = (): void => {
+      // A synchronous abort during attachment belongs to the pending registration.
+      if (signal !== undefined && !detachAbort) return;
       target.delete(wrapped);
       if (detachAbort) {
         detachAbort();
@@ -369,8 +371,12 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     if (signal !== undefined) {
       signal.addEventListener("abort", cleanup, { once: true });
       detachAbort = () => signal.removeEventListener("abort", cleanup);
-      externalAbortCleanups.add(detachAbort);
     }
+    if (signal?.aborted || disposed) {
+      detachAbort?.();
+      return () => {};
+    }
+    if (detachAbort) externalAbortCleanups.add(detachAbort);
     target.add(wrapped);
     return cleanup;
   }

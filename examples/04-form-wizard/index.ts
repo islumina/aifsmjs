@@ -1,9 +1,8 @@
 // Example 04 — multi-step form wizard with branching validation.
 // Demonstrates that aifsmjs models classic web UX flows without any rendering
 // dependency. Shows:
-//   • back / next / jump-to-step navigation
-//   • per-step validation as guards
-//   • derived state (canSubmit) computed entirely from context
+//   • back and next transitions
+//   • guards that validate the current step and check all required fields on submit
 //   • inspect/persist to a fake "draft" storage so the user could resume later
 //
 // Run with: pnpm example:form-wizard

@@ -60,7 +60,7 @@ export type TransitionConfig<Ctx, Evt, States extends string> =
   | TransitionDef<Ctx, Evt, States>;
 
 /**
- * @experimental v0.3.0
+ * @since 0.3.0
  *
  * A nested machine definition attachable to StateDef.sub. The type parameters
  * are independent from the parent machine's <Ctx, Evt, States>; sub-machines
@@ -90,7 +90,7 @@ export type StateDef<Ctx, Evt, States extends string> = Readonly<{
   /**
    * Optional sub-machine. When the runtime enters a state with `sub`,
    * the sub-machine is lazily instantiated; when it exits, the sub-machine
-   * is disposed. See STABILITY.md for the experimental contract.
+   * is disposed. See STABILITY.md for the lifecycle contract.
    *
    * The generic parameters are erased to `any` because sub-machine type
    * parameters are intentionally independent from the parent's `Ctx` / `Evt`
@@ -98,7 +98,7 @@ export type StateDef<Ctx, Evt, States extends string> = Readonly<{
    * consume them), so the storage position must use `any` rather than
    * `unknown`. Caller narrows via `runtime.subRuntime() as Runtime<...>`.
    *
-   * @experimental since 0.3.0
+   * @since 0.3.0
    */
   // biome-ignore lint/suspicious/noExplicitAny: see JSDoc — invariant generic escape hatch
   sub?: MachineDef<any, any, any>;
@@ -106,7 +106,7 @@ export type StateDef<Ctx, Evt, States extends string> = Readonly<{
    * Implementations for `sub`. Ignored if `sub` is absent. Defaults to `{}`
    * (sub-machine must rely on inline guards / actions / effects only).
    *
-   * @experimental since 0.3.0
+   * @since 0.3.0
    */
   // biome-ignore lint/suspicious/noExplicitAny: same reason as `sub` above
   subImpl?: Implementations<any, any>;
@@ -304,14 +304,14 @@ export interface Runtime<Ctx, Evt extends { type: string }, States extends strin
    */
   readonly signal: AbortSignal;
   /**
-   * @experimental v0.3.0
+   * @since 0.3.0
    *
    * Returns the currently active sub-Runtime for the current parent state,
    * or undefined if:
    *   - the current state has no `sub` definition, OR
    *   - the previous child's `dispose()` threw during a transition
    *     (SubMachineError phase "dispose"; the parent stays in its state and
-   *     the child is recreated when the state is re-entered), OR
+   *     has no child until the next entry or reset to a state with a sub), OR
    *   - the parent runtime has been disposed.
    *
    * When a transition's new child fails to initialise (SubMachineError phase
@@ -322,9 +322,10 @@ export interface Runtime<Ctx, Evt extends { type: string }, States extends strin
    * The returned Runtime is typed at the loosest sub-machine signature.
    * Caller casts to the concrete sub type.
    *
-   * Re-entry: when the parent leaves and re-enters a state with `sub`, a
-   * fresh sub-Runtime is constructed. Previous sub-Runtime references held
-   * by the caller are stale and MUST NOT be used (disposed).
+   * The handle can refer to an externally disposed child. On entry or re-entry
+   * into a state with `sub`, including an external self-transition or a reset
+   * to that state, the parent constructs a fresh sub-Runtime. Previous sub-Runtime
+   * references held by the caller are stale and MUST NOT be used (disposed).
    */
   subRuntime(): Runtime<unknown, { type: string }, string> | undefined;
   /**

@@ -41,7 +41,7 @@ function buildAssertOpts(opts: AssertOpts | undefined): fc.Parameters<unknown> {
  * `isDeepStrictEqual` distinguishes present-but-undefined from absent keys,
  * compares `Map`/`Set`/`Date` by contents, and tolerates `BigInt` — exactly
  * the verdicts a context-equality oracle for PBT requires. No new dependency
- * (Node built-in; the package already targets Node >=18).
+ * (Node built-in; the package already targets Node >=22).
  */
 export function contextEquals(a: unknown, b: unknown): boolean {
   return isDeepStrictEqual(a, b);
