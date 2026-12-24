@@ -2,6 +2,12 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [Unreleased]
+
+### Performance
+
+- Reduced allocations and latency in `runtime.send()` for taken transitions, unknown events and rejected guards. No API or behaviour changes.
+
 ## [0.7.2] - 2026-12-23
 
 - Docs: corrected the definition JSDoc to describe recursive sub-machine validation.

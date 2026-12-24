@@ -16,7 +16,7 @@ Current review state after the 2026-12-14 review of 0.7.1.
 | P2 | Standalone `runEffects` with mixed failures | Deferred | A later synchronous throw prevents returning promises from earlier handlers. Consuming their rejections would change host error reporting. |
 | P3 | Inline guards in `guardsFalseNoTransition` | Deferred | The property forces named guards false but still invokes inline guards. Forcing inline guards false would change callback execution and the property’s existing tested verdict. |
 | P3 | Undefined handle from an injected timer | Deferred | Cancellation suppresses delivery but skips `clearTimeout(undefined)`. Calling a custom clear hook on this path could introduce a throw. |
-| — | Size headroom | Note | 4,934 / 6,700 B (`dist/index.js`) and 6,519 / 8,800 B (`dist/pbt/index.js`) after enabling `minify: true` in `tsup.config.ts` (budgets unchanged). |
+| — | Size headroom | Note | 5,052 / 6,700 B (`dist/index.js`), 2,504 / 3,300 B (`dist/replay/index.js`) and 6,628 / 8,800 B (`dist/pbt/index.js`) after reducing per-send allocations (budgets unchanged). |
 
 ## Fixed Summary
 

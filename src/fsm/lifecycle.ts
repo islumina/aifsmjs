@@ -1,6 +1,6 @@
 import { createEnqueuer } from "../effects/enqueuer.js";
 import { evalGuard, ownValue } from "./evaluator.js";
-import { resolveTransitions } from "./resolver.js";
+import { normalizeTransition, normalizeTransitions } from "./resolver.js";
 import { freezeSnapshot } from "./snapshot.js";
 import type {
   Action,
@@ -10,6 +10,7 @@ import type {
   MachineDef,
   Snapshot,
   StepResult,
+  TransitionConfig,
   TransitionDef,
 } from "./types.js";
 import { mergeContext } from "./updater.js";
@@ -87,7 +88,20 @@ export function chooseTransition<Ctx, Evt extends { type: string }, States exten
   impl: Implementations<Ctx, Evt>,
 ): TransitionDef<Ctx, Evt, States> | undefined {
   if (snapshot.status === "final") return undefined;
-  for (const t of resolveTransitions(def, snapshot.value, event.type)) {
+  const value = snapshot.value;
+  const type = event.type;
+  const state = def.states[value];
+  if (!state?.on) return undefined;
+  const entry = ownValue(state.on, type);
+  if (entry === undefined) return undefined;
+  // Avoid a singleton array without caching caller-owned definitions.
+  if (!Array.isArray(entry)) {
+    const t = normalizeTransition(entry as TransitionConfig<Ctx, Evt, States>);
+    return !t.guard || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value)
+      ? t
+      : undefined;
+  }
+  for (const t of normalizeTransitions<Ctx, Evt, States>(entry)) {
     if (!t.guard || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value)) return t;
   }
   return undefined;
@@ -102,21 +116,24 @@ const NO_EFFECTS: readonly Effect[] = Object.freeze([]);
  * produced the snapshot, so a non-idempotent guard is evaluated exactly once
  * per event. Not re-exported from the package root.
  */
-export function stepWithMeta<Ctx, Evt extends { type: string }, States extends string>(
+export function stepWithMeta<Ctx, Evt extends { type: string }, States extends string, R>(
   def: MachineDef<Ctx, Evt, States>,
   snapshot: Snapshot<Ctx, States>,
   event: Evt,
   impl: Implementations<Ctx, Evt>,
-): { result: StepResult<Ctx, States>; external: boolean } {
+  // Only public step() needs a frozen result. The runtime can commit directly.
+  finish: (
+    snapshot: Snapshot<Ctx, States>,
+    effects: readonly Effect[],
+    changed: boolean,
+    external: boolean,
+    event: Evt,
+  ) => R,
+): R {
   // Nothing fires for a final state (inert), an undeclared event type, or
   // when every candidate's guard fails.
   const chosen = chooseTransition(def, snapshot, event, impl);
-  if (!chosen) {
-    return {
-      result: Object.freeze({ snapshot, effects: NO_EFFECTS, changed: false }),
-      external: false,
-    };
-  }
+  if (!chosen) return finish(snapshot, NO_EFFECTS, false, false, event);
   // A chosen transition implies snapshot.value is a declared state.
   const state = def.states[snapshot.value];
 
@@ -142,14 +159,15 @@ export function stepWithMeta<Ctx, Evt extends { type: string }, States extends s
     status,
   });
 
-  return {
-    result: Object.freeze({
-      snapshot: nextSnapshot,
-      effects: Object.freeze(effectSink.slice()) as readonly Effect[],
-      changed: true,
-    }),
-    external: isExternal,
-  };
+  return finish(nextSnapshot, Object.freeze(effectSink.slice()), true, isExternal, event);
+}
+
+function stepResult<Ctx, States extends string>(
+  snapshot: Snapshot<Ctx, States>,
+  effects: readonly Effect[],
+  changed: boolean,
+): StepResult<Ctx, States> {
+  return Object.freeze({ snapshot, effects, changed });
 }
 
 /**
@@ -172,5 +190,5 @@ export function step<Ctx, Evt extends { type: string }, States extends string>(
   event: Evt,
   impl: Implementations<Ctx, Evt>,
 ): StepResult<Ctx, States> {
-  return stepWithMeta(def, snapshot, event, impl).result;
+  return stepWithMeta(def, snapshot, event, impl, stepResult);
 }

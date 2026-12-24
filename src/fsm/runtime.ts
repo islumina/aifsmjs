@@ -74,7 +74,7 @@ function composeMiddleware<Ctx, Evt, States extends string>(
   };
 }
 
-type Queued<Evt> = { kind: "send"; event: Evt } | { kind: "reset"; event?: Evt | undefined };
+type Queued<Evt> = { kind: "send" | "reset"; event: Evt | undefined };
 
 function assertListener(listener: unknown): void {
   if (typeof listener !== "function") {
@@ -260,7 +260,10 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     if (shouldDispatch) dispatchEffects(effects, next.context, event as Evt);
     if (changed) {
       // Same snapshot-before-iterate / skip-removed rule as emit().
-      for (const l of Array.from(listeners)) if (listeners.has(l)) l(next);
+      if (listeners.size > 0) {
+        for (const l of Array.from(listeners)) if (listeners.has(l)) l(next);
+      }
+      if (eventListeners.transition.size === 0) return;
       emit("transition", {
         prev,
         next,
@@ -271,15 +274,20 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     }
   }
 
-  function processSend(event: Evt): void {
+  function commitSend(
+    next: Snapshot<Ctx, States>,
+    effects: readonly Effect[],
+    changed: boolean,
+    external: boolean,
+    event: Evt,
+  ): void {
     const prev = snapshot;
-    const { result, external } = stepWithMeta(def, prev, event, impl);
     // Sub lifecycle BEFORE snapshot commit (§3.4), decided from the same guard
     // pass as the snapshot; throws SubMachineError on failure → no commit.
-    if (result.changed && (prev.value !== result.snapshot.value || external)) {
-      swapChild(prev.value, result.snapshot.value);
+    if (changed && (prev.value !== next.value || external)) {
+      swapChild(prev.value, next.value);
     }
-    commit("send", prev, result.snapshot, event, result.effects, result.changed);
+    commit("send", prev, next, event, effects, changed);
   }
 
   function processReset(event: Evt | undefined): void {
@@ -308,22 +316,29 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
     }
   }
 
-  function run(entry: Queued<Evt>): Snapshot<Ctx, States> {
+  function run(kind: Queued<Evt>["kind"], event: Evt | undefined): Snapshot<Ctx, States> {
     if (disposed) throw new RuntimeDisposedError();
-    if (entry.kind === "send" || entry.event !== undefined) {
-      assertEvent(entry.kind, entry.event);
+    if (kind === "send" || event !== undefined) {
+      assertEvent(kind, event);
     }
     if (dispatching) {
       // Nested call: queue it and hand back what is committed right now.
-      mailbox.push(entry);
+      mailbox.push({ kind, event });
       return snapshot;
     }
     dispatching = true;
     try {
       // dispose() empties the mailbox, so the drain stops there too.
-      for (let m: Queued<Evt> | undefined = entry; m && !disposed; m = mailbox.shift()) {
-        if (m.kind === "send") processSend(m.event);
-        else processReset(m.event);
+      while (!disposed) {
+        if (kind === "send" && event !== undefined) {
+          stepWithMeta(def, snapshot, event, impl, commitSend);
+        } else {
+          processReset(event);
+        }
+        const queued = mailbox.shift();
+        if (!queued) break;
+        kind = queued.kind;
+        event = queued.event;
       }
     } finally {
       // A throw discards whatever is still queued; the error propagates from
@@ -416,13 +431,13 @@ export function createRuntime<Ctx, Evt extends { type: string }, States extends 
   const runtime: Runtime<Ctx, Evt, States> = {
     getSnapshot: () => snapshot,
     snapshot: () => snapshot,
-    send: (event) => run({ kind: "send", event }),
+    send: (event) => run("send", event),
     // Same candidate resolution as step(), without running any action.
     can(event) {
       assertEvent("can", event);
       return !disposed && chooseTransition(def, snapshot, event, impl) !== undefined;
     },
-    reset: (event) => run({ kind: "reset", event }),
+    reset: (event) => run("reset", event),
     dispose,
     on,
     get disposed() {
