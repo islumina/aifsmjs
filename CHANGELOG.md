@@ -2,7 +2,7 @@
 
 All notable changes to aifsmjs are summarized here.
 
-## [Unreleased]
+## [0.7.3] - 2026-12-25
 
 ### Performance
 
