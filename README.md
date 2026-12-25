@@ -67,6 +67,40 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 
 `reset(event)` records the event you supplied. Convert every reset entry to the sentinel so replay restores the initial snapshot without entry actions or effects. Replay reserves `RESET_EVENT_TYPE` for this operation.
 
+## Resuming from a saved snapshot
+
+`createRuntime()` always starts at the definition's initial state. It cannot start from a saved snapshot. To resume, validate the JSON saved by `persist()` against your machine's states, status and context, then pass the parsed snapshot to the pure `step(def, snapshot, event, impl)`. Sub-machine state is absent from the snapshot.
+
+```js
+import { createRuntime, defineMachine, step } from "aifsmjs";
+import { persist } from "aifsmjs/inspect";
+
+const def = defineMachine({
+  id: "light", initial: "red", context: { ticks: 0 },
+  states: {
+    red: { on: { NEXT: { target: "green", actions: ["bump"] } } },
+    green: { on: { NEXT: { target: "yellow", actions: ["bump"] } } },
+    yellow: {},
+  },
+});
+const impl = { actions: { bump: ({ context }) => ({ ticks: context.ticks + 1 }) } };
+let saved;
+const storage = { setItem(_key, value) { saved = value; } };
+const runtime = createRuntime(def, impl, { middleware: [persist({ key: "light", storage })] });
+runtime.send({ type: "NEXT" });
+runtime.dispose();
+
+// This example accepts only the checkpoint after the first NEXT.
+const restored = JSON.parse(saved);
+if (restored?.value !== "green" || restored.status !== "active" || restored.context?.ticks !== 1) {
+  throw new Error("Invalid checkpoint");
+}
+const { snapshot, effects } = step(def, restored, { type: "NEXT" }, impl);
+console.log(snapshot.value, snapshot.context.ticks); // yellow 2
+```
+
+Pass the returned `snapshot` to the next call. `step()` returns effect descriptors in `effects` and leaves execution to your application.
+
 ## Lifecycle Rules
 
 - `step(def, snapshot, event, impl)` is pure and returns `{ snapshot, effects, changed }`.

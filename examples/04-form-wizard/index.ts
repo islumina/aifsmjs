@@ -3,7 +3,7 @@
 // dependency. Shows:
 //   • back and next transitions
 //   • guards that validate the current step and check all required fields on submit
-//   • inspect/persist to a fake "draft" storage so the user could resume later
+//   • inspect/persist to save a draft in memory and print its last saved step
 //
 // Run with: pnpm example:form-wizard
 
