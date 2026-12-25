@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { step } from "../../src/fsm/lifecycle.js";
 import { createRuntime } from "../../src/fsm/runtime.js";
 import { logger, persist, type RecordedEntry, recorder } from "../../src/inspect/index.js";
 import {
@@ -35,6 +36,31 @@ describe("persist", () => {
     });
     runtime.send({ type: "NEXT" });
     expect(writes.k).toContain('"value":"green"');
+  });
+
+  it("continues from a persisted JSON snapshot with step", () => {
+    let saved = "";
+    const storage = {
+      setItem(_key: string, value: string) {
+        saved = value;
+      },
+    };
+    const impl = makeImpl();
+    const runtime = createRuntime(trafficLight, impl, {
+      middleware: [persist({ key: "light", storage })],
+    });
+    runtime.send({ type: "NEXT" });
+    runtime.dispose();
+
+    const restored = JSON.parse(saved);
+    expect(restored).toStrictEqual({
+      value: "green",
+      status: "active",
+      context: { ticks: 1, emergency: false },
+    });
+    const { snapshot } = step(trafficLight, restored, { type: "NEXT" }, impl);
+    expect(snapshot.value).toBe("yellow");
+    expect(snapshot.context.ticks).toBe(2);
   });
 });
 

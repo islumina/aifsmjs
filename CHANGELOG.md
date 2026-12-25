@@ -2,6 +2,10 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [Unreleased]
+
+- Docs: showed how to resume a saved snapshot with `step()` and clarified that `createRuntime()` always starts at the initial state.
+
 ## [0.7.3] - 2026-12-25
 
 ### Performance
