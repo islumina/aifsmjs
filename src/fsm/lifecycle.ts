@@ -15,6 +15,7 @@ import type {
 } from "./types.js";
 import { mergeContext } from "./updater.js";
 
+/** Thrown before commit when an action name has no matching implementation. */
 export class UnknownActionError extends Error {
   readonly actionName: string;
   constructor(actionName: string) {

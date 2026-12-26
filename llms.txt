@@ -1,11 +1,77 @@
 # aifsmjs
 
-Deterministic FSM toolkit with plain-data definitions, pure step(), runtime effects, replay, PBT, and timers.
+Use finite state machines for replayable game logic. Guards cannot wait for I/O. Do it in effects and send the results back as events.
 
-- Start: README.md
-- Stability: STABILITY.md
-- Current backlog: REVIEW.md
-- Examples: examples/README.md
-- Changelog: CHANGELOG.md
-- Full generated context: llms-full.txt
-- Rules for AI agents maintaining this repo (repo only, not in the npm package): https://github.com/islumina/aifsmjs/blob/main/AGENTS.md
+Install with `npm install aifsmjs`.
+
+## Imports
+
+- `aifsmjs` exports setup, defineMachine, createRuntime, createMachine, assign, initialSnapshot, step and RESET_EVENT_TYPE.
+- `aifsmjs/guards` exports and, or, not and stateIn.
+- `aifsmjs/effects` exports createEnqueuer and runEffects.
+- `aifsmjs/inspect` exports logger, persist and recorder.
+- `aifsmjs/replay` exports replay.
+- `aifsmjs/pbt` exports commandsFromMachine, initialModel, properties and assertAll. Only this entry needs the optional peer fast-check. It also imports node:util.
+- `aifsmjs/timer` exports after and createScheduler.
+
+## Example
+
+```ts
+import { assign, createRuntime, setup } from "aifsmjs";
+
+type Health = { hp: number };
+type Hit = { type: "HIT"; damage: number };
+
+const player = setup<Health, Hit>().defineMachine({
+  id: "player",
+  initial: "alive",
+  context: { hp: 5 },
+  states: {
+    alive: {
+      on: {
+        HIT: [
+          { guard: "lethal", target: "dead", actions: ["hurt"] },
+          { actions: ["hurt"] },
+        ],
+      },
+    },
+    dead: { final: true, entry: ["announce"] },
+  },
+});
+
+const game = createRuntime(player, {
+  guards: { lethal: ({ context, event }) => event.damage >= context.hp },
+  actions: {
+    hurt: assign(({ context, event }) => ({ hp: Math.max(0, context.hp - event.damage) })),
+    announce: ({ enqueue }) => enqueue.effect("gameOver"),
+  },
+  effects: { gameOver: (_, { context }) => console.log("Game over", context.hp) },
+});
+
+game.send({ type: "HIT", damage: 2 });
+game.send({ type: "HIT", damage: 3 }); // Game over 0
+game.dispose();
+```
+
+## Rules
+
+- Creation and reset() skip entry actions and reuse the definition's context. Treat snapshots and nested data as read-only. Production freezes only the snapshot itself by default.
+- The first unguarded or passing candidate wins. Put fallbacks last. can(event) checks guards without running actions. send(event) checks them again.
+- Keep guards and actions synchronous. A guard returning a thenable throws AsyncGuardError during evaluation. Missing names throw UnknownGuardError or UnknownActionError when resolved. An empty transition guard name bypasses the check.
+- A state name or an explicit target runs exit, transition actions and entry in order, even on a self-transition. Omit target to run only transition actions and keep the current child.
+- Each action sees the previous action's update. For plain object context, return a plain object to merge fields shallowly or return nothing to keep the context. Use a regular action for enqueue.effect(). assign only passes context and event.
+- step returns effect descriptors without dispatching them. In a final state or with no matching transition it returns the same snapshot, a shared empty effects array and changed: false. Every chosen transition sets changed: true.
+- The runtime commits, runs middleware even on a miss, then dispatches effects by default. Call next() once to continue the middleware chain. Only changes trigger subscribers followed by transition listeners. reset() compares value, status and context by strict equality.
+- Missing effect handlers are skipped. Handlers receive the committed context. The runtime does not await them. Listen with on("error", ...) for rejections. A synchronous handler throw leaves the snapshot committed and drops queued calls.
+- Nested send() and reset() on the same runtime return the current snapshot and queue in call order. Read getSnapshot() after the outer call returns.
+- To resume a validated snapshot, pass it to step. createRuntime always starts at the initial state. step and replay model only the parent. For recorder logs, pass entry.event for sends and { type: RESET_EVENT_TYPE } for every reset, even reset(event). Replay keeps effects collected before a reset.
+- after uses milliseconds. Negative or non-finite delays throw RangeError. Finite delays above 2147483647 are capped. Pass { signal: game.signal } to cancel pending timers on disposal.
+- Call dispose() when the game ends. It aborts the runtime signal, disposes the child and clears listeners. Further sends and resets throw RuntimeDisposedError. can() returns false for valid events.
+
+## More
+
+The declarations beside the code give exact signatures and notes. See dist/index.d.ts, dist/guards/index.d.ts, dist/effects/index.d.ts, dist/inspect/index.d.ts, dist/replay/index.d.ts, dist/pbt/index.d.ts and dist/timer/index.d.ts. README.md has longer explanations.
+
+- https://github.com/islumina/aifsmjs/blob/main/STABILITY.md
+- https://github.com/islumina/aifsmjs/blob/main/CHANGELOG.md
+- https://github.com/islumina/aifsmjs/blob/main/AGENTS.md is for maintaining the repository, not for using the package.

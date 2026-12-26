@@ -26,6 +26,11 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 // shallow-frozen object (e.g. an effect descriptor) whose children are mutable.
 const DEEP_FROZEN = new WeakSet<object>();
 
+/**
+ * Returns the same value and freezes objects in place, skipping binary views. Recurses through
+ * array elements and own enumerable string keys of plain objects, even across cycles. Other
+ * objects are frozen shallowly.
+ */
 export function deepFreeze<T>(value: T): T {
   if (value === null || typeof value !== "object") return value;
   if (DEEP_FROZEN.has(value)) return value;
@@ -58,6 +63,11 @@ export function freezeSnapshot<C, S extends string>(snap: Snapshot<C, S>): Snaps
   return IS_DEV ? deepFreeze(snap) : Object.freeze(snap);
 }
 
+/**
+ * Returns a frozen snapshot sharing the supplied context. Status defaults to `"active"`
+ * without consulting a machine definition. Development builds also freeze plain context data
+ * in place.
+ */
 export function createSnapshot<C, S extends string>(args: {
   value: S;
   context: C;

@@ -76,14 +76,14 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - Effects 是 fire-and-forget descriptors。Async rejection 會送到 runtime `"error"` channel；沒有 `"error"` listener 時會被丟棄（非 production 環境會 `console.warn`）。
 - `reset()` 會回到 initial snapshot 且不執行 entry actions；只要 value、status 或 context 參照有變，就會通知 listeners。
 - `dispose()` 可重複呼叫；dispose 後 `send()`/`reset()` 會丟 `RuntimeDisposedError`。
-- 傳給 `defineMachine`、`createRuntime` 與 runtime 方法的參數不正確時，會丟 `InvalidDefinitionError`。
+- 傳給 `defineMachine`、`createRuntime` 與 runtime 方法的參數不正確時會拋出 `InvalidDefinitionError`。例外是 `sub` 為 `null` 或 listener 的 `signal` 無效，這兩種會拋出 `TypeError`。
 
 ## 注意事項
 
 - Middleware、同步 effect 與 subscriber 的 throw 發生在 snapshot commit 之後；可能留下已 commit 的 snapshot 但後續通知中斷，並丟棄佇列中尚未執行的 `send()`/`reset()`。
 - 巢狀 `send()` 回傳的是呼叫當下已 commit 的 snapshot，而不是它自己 event 的結果。請在最外層呼叫回傳後再讀 `getSnapshot()`，或改用 subscribe。
-- 通知進行中被移除的 listener（unsubscribe、`once`、`signal`、`dispose()`）在該輪剩下的部分會被略過。
-- Middleware 不會凍結你的 event，但會深度凍結 effect descriptors，包含你當作 payload 傳入的物件。
+- 輪到某個 listener 前若已將它移除，就會略過它。若在輪到它前重新加入同一個 listener，它仍可能在該輪執行。
+- 使用 middleware 時，effect descriptors 及其 payload 會被深度凍結，typed array 除外。你的 event 不會被凍結，除非你把它當作 payload 傳下去。
 - 對於陣列與 binary view 以外的物件 context，action 回傳 plain object 會更新欄位並保留原型，回傳陣列或類別實例則會取代整個 context。回傳 `null` 或 `undefined` 會保留原值，其他 primitive 會拋出 `InvalidActionResultError`。
 - Sub-machine replacement 會先建立新 child：init failure 時舊 child 仍然有效；dispose failure 時舊 child 已被 teardown，新 child 會被捨棄。
 - 若外部自行 dispose child，`subRuntime()` 仍會回傳該 child，直到 parent 將它替換。進入有 sub-machine 的狀態時會建立新的 child，包含回到同一狀態的外部轉移，以及重設到該狀態的 `reset()`。
@@ -93,7 +93,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 
 ## AI Context
 
-- 短索引：[`llms.txt`](llms.txt)
+- 給 AI agent 的短指南：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
 - 穩定度契約：[`STABILITY.md`](STABILITY.md)
 - 目前 review backlog：[`REVIEW.md`](REVIEW.md)

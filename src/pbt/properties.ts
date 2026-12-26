@@ -14,6 +14,10 @@ import {
   initialModel,
 } from "./commands.js";
 
+/**
+ * Applies to each fast-check assertion separately. Omitted settings use fast-check defaults
+ * and only `verbose: true` is forwarded for verbosity.
+ */
 export type AssertOpts = Readonly<{
   numRuns?: number;
   seed?: number;
@@ -41,7 +45,7 @@ function buildAssertOpts(opts: AssertOpts | undefined): fc.Parameters<unknown> {
  * `isDeepStrictEqual` distinguishes present-but-undefined from absent keys,
  * compares `Map`/`Set`/`Date` by contents, and tolerates `BigInt` — exactly
  * the verdicts a context-equality oracle for PBT requires. No new dependency
- * (Node built-in; the package already targets Node >=22).
+ * (Node built-in).
  */
 export function contextEquals(a: unknown, b: unknown): boolean {
   return isDeepStrictEqual(a, b);
@@ -130,8 +134,8 @@ export function reachableStatesSubsetDeclared<
 
 /**
  * #4 replayEqualsFold — `replay(initial, log)` produces the same final state
- * as a live runtime fed the same events. Effects dispatched by the runtime are
- * ignored; the comparison is on `{ value, context }`.
+ * as a live runtime fed the same events. Runtime effect dispatch is disabled.
+ * The comparison uses `{ value, context }`.
  */
 export function replayEqualsFold<Ctx, Evt extends { type: string }, States extends string>(
   def: MachineDef<Ctx, Evt, States>,
@@ -161,11 +165,8 @@ export function replayEqualsFold<Ctx, Evt extends { type: string }, States exten
  * (state, event) pair carries a guard and every guard returns `false`, the
  * snapshot is unchanged (`changed === false`).
  *
- * Implementation: synthesise an impl that forces every guard to `false`, then
- * for each step whose candidate list is fully guarded, assert the step did not
- * change state. Steps with an unguarded fallback candidate (which fires even
- * when all guards are false) are skipped — the README claim is specifically
- * about the all-guards-false case.
+ * Only named guards are forced to return `false`. Inline guards still run.
+ * The check skips candidate lists with an unguarded fallback.
  */
 export function guardsFalseNoTransition<Ctx, Evt extends { type: string }, States extends string>(
   def: MachineDef<Ctx, Evt, States>,
