@@ -2,7 +2,7 @@
 
 All notable changes to aifsmjs are summarized here.
 
-## [Unreleased]
+## [0.7.4] - 2026-12-26
 
 - Docs: clarified argument errors, middleware payload freezing and when a removed listener can still run.
 - `engines.node` is now `>=18.0.0` (was `>=22.0.0`). The shipped code runs on Node 18 and 20; only the build and test tools need Node 22. With the old range, `npm install aifsmjs` on Node 18 or 20 installed 0.6.0 without a warning. CI now loads every entry point on Node 18 and 20.
