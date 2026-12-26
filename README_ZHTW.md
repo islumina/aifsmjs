@@ -2,7 +2,7 @@
 
 小型 deterministic FSM 函式庫，適合可 replay 的 TypeScript/JavaScript state machine。Definition 是 plain data；guards/actions/effects 在 runtime 注入。
 
-> **狀態：0.7.4 - 穩定 1.0 軌道核心。** Core FSM、guards、effects、inspect、replay、PBT helpers、scheduler、sub-machines 都已可用。
+> **狀態：0.8.0 - 穩定 1.0 軌道核心。** Core FSM、guards、effects、inspect、replay、PBT helpers、scheduler、sub-machines 都已可用。
 
 ## 安裝
 
@@ -72,7 +72,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 - `step(def, snapshot, event, impl)` 是 pure function，回傳 `{ snapshot, effects, changed }`。
 - `createRuntime()` 持有 mutable runtime state。每個 event 先 commit，再依序執行 middleware、effects、`subscribe` listeners 與 `'transition'` listeners。
 - `send()`/`reset()` 採 run-to-completion：在 middleware、effect handler 或 listener 內的呼叫會排入佇列，等目前 event 的通知全部完成後，再以同樣的完整流程執行。
-- Guards 與 reducers 必須同步。Thenable guards 會丟 `AsyncGuardError`。
+- Guards 與 reducers 必須同步。Thenable guards 會丟 `AsyncGuardError`。`implementations.guards` 裡找不到的 guard 名稱會丟 `UnknownGuardError`，空字串也一樣。
 - Effects 是 fire-and-forget descriptors。Async rejection 會送到 runtime `"error"` channel；沒有 `"error"` listener 時會被丟棄（非 production 環境會 `console.warn`）。
 - `reset()` 會回到 initial snapshot 且不執行 entry actions；只要 value、status 或 context 參照有變，就會通知 listeners。
 - `dispose()` 可重複呼叫；dispose 後 `send()`/`reset()` 會丟 `RuntimeDisposedError`。

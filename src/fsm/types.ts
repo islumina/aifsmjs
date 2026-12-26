@@ -62,7 +62,7 @@ export type EffectHandler<Ctx, Evt> = (
 ) => void | Promise<void>;
 
 /**
- * Names resolve in `impl.guards`. An empty string on a transition bypasses the guard.
+ * Names resolve in `impl.guards`, including an empty string. A missing name throws `UnknownGuardError`.
  */
 export type GuardRef<Ctx, Evt> = string | Guard<Ctx, Evt>;
 /** A name resolves in `impl.actions` only when execution reaches that action. */
