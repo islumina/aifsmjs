@@ -80,6 +80,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 
 ## 注意事項
 
+- `persist()` 使用 `JSON.stringify`，context 請只放 JSON 能直接表示的值：`Map` 與 `Set` 會存成 `{}`，`Date` 讀回來是字串，`BigInt` 會拋出 `TypeError`。
 - Middleware、同步 effect 與 subscriber 的 throw 發生在 snapshot commit 之後；可能留下已 commit 的 snapshot 但後續通知中斷，並丟棄佇列中尚未執行的 `send()`/`reset()`。
 - 巢狀 `send()` 回傳的是呼叫當下已 commit 的 snapshot，而不是它自己 event 的結果。請在最外層呼叫回傳後再讀 `getSnapshot()`，或改用 subscribe。
 - 輪到某個 listener 前若已將它移除，就會略過它。若在輪到它前重新加入同一個 listener，它仍可能在該輪執行。

@@ -28,8 +28,10 @@ export type StorageLike = {
 };
 
 /**
- * Persist the latest snapshot to a storage-like sink on every change. The
- * snapshot is JSON-serialised. Functions may be omitted and cycles can throw.
+ * Persist the latest snapshot to a storage-like sink on every change.
+ * The snapshot is stored with `JSON.stringify`, so keep the context to plain JSON values. A `Map`
+ * or `Set` becomes `{}`, a `Date` a string, and `NaN` or `Infinity` `null`. Functions and
+ * `undefined` fields are dropped. A `BigInt` or a cycle throws `TypeError` after the commit.
  *
  * For replay, pair this with `aifsmjs/replay` and an event log of your own
  * choosing — this middleware only persists the latest snapshot.
