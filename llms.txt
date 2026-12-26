@@ -2,6 +2,8 @@
 
 Use finite state machines for replayable game logic. Guards cannot wait for I/O. Do it in effects and send the results back as events.
 
+Install with `npm install aifsmjs@latest`. Without `@latest`, npm on Node 20 or older silently installs the older 0.6.0.
+
 ## Imports
 
 - `aifsmjs` exports setup, defineMachine, createRuntime, createMachine, assign, initialSnapshot, step and RESET_EVENT_TYPE.
