@@ -121,7 +121,7 @@ Pass the returned `snapshot` to the next call. `step()` returns effect descripto
 - `step(def, snapshot, event, impl)` is pure and returns `{ snapshot, effects, changed }`.
 - `createRuntime()` owns mutable runtime state. Per event it commits, then runs middleware, effects, `subscribe` listeners and `'transition'` listeners, in that order.
 - `send()`/`reset()` are run-to-completion: a call made from middleware, an effect handler or a listener is queued and runs after the current event's notifications, with the same full sequence.
-- Guards and reducers are sync. Thenable guards throw `AsyncGuardError`.
+- Guards and reducers are sync. Thenable guards throw `AsyncGuardError`. A guard name missing from `implementations.guards` throws `UnknownGuardError`, including an empty string.
 - Effects are fire-and-forget descriptors. Async rejection is routed to the runtime `"error"` channel; with no `"error"` listener it is dropped (with a `console.warn` outside production).
 - `reset()` rewinds to the initial snapshot without running entry actions, and notifies listeners whenever the value, status or context reference changes.
 - `dispose()` is idempotent; post-dispose `send()`/`reset()` throw `RuntimeDisposedError`.

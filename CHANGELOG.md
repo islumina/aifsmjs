@@ -4,6 +4,7 @@ All notable changes to aifsmjs are summarized here.
 
 ## [Unreleased]
 
+- Changed: an empty string in a transition's `guard` is now looked up in `implementations.guards` like any other name, and throws `UnknownGuardError` when it is missing. It used to let the transition through, so a blank condition in generated data opened a gated transition. Leave `guard` out for a transition without a guard. Other falsy values outside the declared type, such as `false`, no longer pass either; `null` still means no guard.
 - Docs: clarified how `persist()` serialises context values and when serialisation fails.
 
 ## [0.7.4] - 2026-12-26

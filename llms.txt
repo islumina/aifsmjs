@@ -57,7 +57,7 @@ game.dispose();
 
 - Creation and reset() skip entry actions and reuse the definition's context. Treat snapshots and nested data as read-only. Production freezes only the snapshot itself by default.
 - The first unguarded or passing candidate wins. Put fallbacks last. can(event) checks guards without running actions. send(event) checks them again.
-- Keep guards and actions synchronous. A guard returning a thenable throws AsyncGuardError during evaluation. Missing names throw UnknownGuardError or UnknownActionError when resolved. An empty transition guard name bypasses the check.
+- Keep guards and actions synchronous. A guard returning a thenable throws AsyncGuardError during evaluation. Missing names throw UnknownGuardError or UnknownActionError when resolved. An empty string is a guard name like any other.
 - A state name or an explicit target runs exit, transition actions and entry in order, even on a self-transition. Omit target to run only transition actions and keep the current child.
 - Each action sees the previous action's update. For plain object context, return a plain object to merge fields shallowly or return nothing to keep the context. Use a regular action for enqueue.effect(). assign only passes context and event.
 - step returns effect descriptors without dispatching them. In a final state or with no matching transition it returns the same snapshot, a shared empty effects array and changed: false. Every chosen transition sets changed: true.

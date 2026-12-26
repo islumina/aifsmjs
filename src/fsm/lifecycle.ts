@@ -98,12 +98,13 @@ export function chooseTransition<Ctx, Evt extends { type: string }, States exten
   // Avoid a singleton array without caching caller-owned definitions.
   if (!Array.isArray(entry)) {
     const t = normalizeTransition(entry as TransitionConfig<Ctx, Evt, States>);
-    return !t.guard || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value)
+    return t.guard == null || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value)
       ? t
       : undefined;
   }
   for (const t of normalizeTransitions<Ctx, Evt, States>(entry)) {
-    if (!t.guard || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value)) return t;
+    if (t.guard == null || evalGuard(t.guard, snapshot.context, event, impl, snapshot.value))
+      return t;
   }
   return undefined;
 }
