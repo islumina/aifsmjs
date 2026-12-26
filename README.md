@@ -71,6 +71,8 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 
 `createRuntime()` always starts at the definition's initial state. It cannot start from a saved snapshot. To resume, validate the JSON saved by `persist()` against your machine's states, status and context, then pass the parsed snapshot to the pure `step(def, snapshot, event, impl)`. Sub-machine state is absent from the snapshot.
 
+`persist()` uses `JSON.stringify`, so keep the context to plain JSON values: a `Map` or `Set` is saved as `{}`, a `Date` comes back as a string and a `BigInt` throws.
+
 ```js
 import { createRuntime, defineMachine, step } from "aifsmjs";
 import { persist } from "aifsmjs/inspect";

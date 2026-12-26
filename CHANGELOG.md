@@ -2,6 +2,10 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [Unreleased]
+
+- Docs: clarified how `persist()` serialises context values and when serialisation fails.
+
 ## [0.7.4] - 2026-12-26
 
 - Docs: clarified argument errors, middleware payload freezing and when a removed listener can still run.
