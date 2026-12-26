@@ -1,10 +1,26 @@
+/**
+ * Call `cancel()` to suppress a pending callback. It does nothing if the timer has
+ * fired or already been cancelled or aborted. Errors from an injected clear function propagate.
+ */
 export type AfterHandle = Readonly<{
   cancel(): void;
 }>;
 
+/**
+ * Receives a callback and a delay capped at 2,147,483,647 milliseconds. Return a handle for
+ * the matching clear function.
+ */
 export type SetTimeoutFn = (fn: () => void, ms: number) => unknown;
+/**
+ * Receives the handle returned by the timer. An undefined handle skips this call but
+ * cancellation still suppresses delivery.
+ */
 export type ClearTimeoutFn = (handle: unknown) => void;
 
+/**
+ * Each defined option overrides the scheduler default for that call. With an already aborted
+ * signal, valid calls return an inert handle without scheduling.
+ */
 export type AfterOptions = Readonly<{
   /**
    * If supplied and aborted, the callback never runs and any pending timer is
@@ -142,9 +158,24 @@ export function after(ms: number, fn: () => void, opts?: AfterOptions): AfterHan
   return Object.freeze({ cancel });
 }
 
+/**
+ * Tracks pending timers independently of the runtime. Pass the runtime signal to cancel them
+ * on disposal.
+ */
 export type Scheduler = Readonly<{
+  /**
+   * Schedules in milliseconds. A negative or non-finite delay throws `RangeError`, and a
+   * non-function callback throws `TypeError`.
+   */
   after(ms: number, fn: () => void, opts?: AfterOptions): AfterHandle;
+  /**
+   * Cancels pending timers and leaves the scheduler usable. A cancellation error stops the loop.
+   */
   cancelAll(): void;
+  /**
+   * Counts pending timers. Each timer leaves the count before its callback runs or on
+   * cancellation.
+   */
   readonly size: number;
 }>;
 

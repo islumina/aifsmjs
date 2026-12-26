@@ -9,6 +9,10 @@ import {
   type Snapshot,
 } from "../fsm/types.js";
 
+/**
+ * The last parent snapshot and undispatched effects in event order. An empty log preserves the
+ * input snapshot, and resets retain earlier effects.
+ */
 export type ReplayResult<Ctx, States extends string> = Readonly<{
   snapshot: Snapshot<Ctx, States>;
   effects: readonly Effect[];

@@ -1,5 +1,6 @@
 import type { Guard, GuardRef, Implementations } from "./types.js";
 
+/** Thrown when a guard name cannot be resolved, including during `can()`. */
 export class UnknownGuardError extends Error {
   readonly guardName: string;
   constructor(guardName: string) {
@@ -9,6 +10,11 @@ export class UnknownGuardError extends Error {
   }
 }
 
+/**
+ * `evalGuard()` rejects declared async functions before calling them.
+ * It also throws this error for thenable results, as do guard combinators.
+ * `defineMachine()` rejects inline async functions earlier with `InvalidDefinitionError`.
+ */
 export class AsyncGuardError extends Error {
   readonly guardName: string;
   constructor(guardName: string) {

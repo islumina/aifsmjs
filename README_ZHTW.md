@@ -93,7 +93,7 @@ const { snapshot } = replay(initialSnapshot(def), events, def, impl);
 
 ## AI Context
 
-- 短索引：[`llms.txt`](llms.txt)
+- 給 AI agent 的短指南：[`llms.txt`](llms.txt)
 - 完整生成內容：[`llms-full.txt`](llms-full.txt)
 - 穩定度契約：[`STABILITY.md`](STABILITY.md)
 - 目前 review backlog：[`REVIEW.md`](REVIEW.md)

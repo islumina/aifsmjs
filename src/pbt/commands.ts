@@ -14,15 +14,27 @@ export type FsmModel<Ctx, States extends string> = {
   reached: Set<States>;
 };
 
+/**
+ * Supply generators of complete events. Only the map values are used, so each generated event
+ * must carry its own `type`.
+ */
 export type EventArbitraries<Evt extends { type: string }> = Readonly<
   Record<string, fc.Arbitrary<Evt>>
 >;
 
+/**
+ * Generated commands send the event and compare the resulting state value with `step()`. They
+ * throw on a mismatch, otherwise updating the model from the runtime.
+ */
 export type FsmCommand<Ctx, Evt extends { type: string }, States extends string> = fc.Command<
   FsmModel<Ctx, States>,
   Runtime<Ctx, Evt, States>
 >;
 
+/**
+ * Returns a fresh model sharing the initial context, with only the initial state in `reached`.
+ * Its status reflects that state’s `final` flag.
+ */
 export function initialModel<Ctx, Evt extends { type: string }, States extends string>(
   def: MachineDef<Ctx, Evt, States>,
 ): FsmModel<Ctx, States> {
@@ -80,7 +92,7 @@ class SendCommand<Ctx, Evt extends { type: string }, States extends string>
 /**
  * Build an `fc.Arbitrary` of FSM command sequences. Each command pulls one
  * event from the user-supplied arbitrary map and, when run, asserts that the
- * pure `step()` prediction matches the runtime's observable outcome.
+ * state value predicted by `step()` matches the runtime’s state value.
  *
  * Pair this arbitrary with `fc.property(...)` inside a `fc.assert(...)` call,
  * or use the helpers in `aifsmjs/pbt` properties to get the six generic

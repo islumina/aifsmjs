@@ -16,6 +16,7 @@ import {
   type Snapshot,
 } from "./types.js";
 
+/** Thrown by `send()` and `reset()` after disposal. For valid events, `can()` returns false. */
 export class RuntimeDisposedError extends Error {
   constructor() {
     super("aifsmjs: runtime has been disposed; send()/reset() are not allowed");
@@ -89,8 +90,9 @@ function assertListener(listener: unknown): void {
  * run-to-completion: a call made while the runtime is already dispatching
  * (from middleware, an effect handler, a listener, or a child runtime) is
  * queued FIFO and processed after the current event's last notification.
- * The runtime owns an `AbortController`; `dispose()` aborts it and clears all
- * state.
+ * Always starts at `def.initial` without running entry actions. To resume from
+ * a saved snapshot, pass it to `step()` instead. Disposal aborts the runtime
+ * signal and clears listeners but retains the last committed snapshot.
  *
  * Arguments are validated before anything is created: a non-object `def`,
  * `def.states`, `impl` or `opts`, or a `middleware` option that is not an

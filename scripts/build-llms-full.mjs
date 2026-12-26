@@ -17,9 +17,7 @@ const checkOnly = process.argv.includes("--check");
 
 const sections = [
   { path: "README.md", title: null }, // README is the lead; no extra title
-  { path: "CHANGELOG.md", title: null },
   { path: "STABILITY.md", title: "Stability tiers" },
-  { path: "CONTRIBUTING.md", title: null },
   { path: "examples/README.md", title: "Examples index" },
 ];
 
@@ -30,7 +28,7 @@ manually; instead edit the underlying source documents and re-run the
 script. The file concatenates the canonical English documentation surface
 so an LLM agent can ingest the full project context in a single fetch.
 
-The short index lives at \`llms.txt\` (see https://llmstxt.org/).
+The short guide lives at \`llms.txt\` (see https://llmstxt.org/).
 
 ---
 `;

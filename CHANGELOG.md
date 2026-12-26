@@ -5,6 +5,8 @@ All notable changes to aifsmjs are summarized here.
 ## [Unreleased]
 
 - Docs: showed how to resume a saved snapshot with `step()` and clarified that `createRuntime()` always starts at the initial state.
+- Docs: every public export now has a comment in the type declarations.
+- Docs: `llms.txt` is now a short guide with imports, an example and the rules that signatures do not show. `llms-full.txt` no longer repeats the changelog and the contributor rules.
 
 ## [0.7.3] - 2026-12-25
 

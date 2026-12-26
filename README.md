@@ -127,7 +127,7 @@ Pass the returned `snapshot` to the next call. `step()` returns effect descripto
 
 ## AI Context
 
-- Short index: [`llms.txt`](llms.txt)
+- Short guide for AI agents: [`llms.txt`](llms.txt)
 - Full generated context: [`llms-full.txt`](llms-full.txt)
 - Stability contract: [`STABILITY.md`](STABILITY.md)
 - Current review backlog: [`REVIEW.md`](REVIEW.md)

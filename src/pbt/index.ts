@@ -33,6 +33,10 @@ import {
   snapshotAlwaysFrozen,
   unknownEventNoOp,
 } from "./properties.js";
+/**
+ * Frozen collection of six property checks, `assertAll` and `contextEquals`. The checks run
+ * immediately and throw on failure.
+ */
 export const properties = Object.freeze({
   assertAll,
   assignDoesNotMutate,

@@ -19,13 +19,17 @@ export function logger<Ctx, Evt extends { type: string }, States extends string>
   };
 }
 
+/**
+ * On change, `persist()` calls `setItem` after downstream middleware with the configured key
+ * and the committed snapshot as JSON. Write errors propagate after commit.
+ */
 export type StorageLike = {
   setItem(key: string, value: string): void;
 };
 
 /**
  * Persist the latest snapshot to a storage-like sink on every change. The
- * snapshot is JSON-serialised; non-serializable context fields will throw.
+ * snapshot is JSON-serialised. Functions may be omitted and cycles can throw.
  *
  * For replay, pair this with `aifsmjs/replay` and an event log of your own
  * choosing — this middleware only persists the latest snapshot.
@@ -42,6 +46,10 @@ export function persist<Ctx, Evt extends { type: string }, States extends string
   };
 }
 
+/**
+ * The recorder includes unchanged sends and resets. It freezes a shallow event copy, so nested
+ * payloads remain shared. Map every reset to `{ type: RESET_EVENT_TYPE }` for replay.
+ */
 export type RecordedEntry<Ctx, Evt, States extends string> = Readonly<{
   kind: MiddlewareContext<Ctx, Evt, States>["kind"];
   event: MiddlewareContext<Ctx, Evt, States>["event"];
