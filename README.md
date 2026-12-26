@@ -110,14 +110,14 @@ Pass the returned `snapshot` to the next call. `step()` returns effect descripto
 - Effects are fire-and-forget descriptors. Async rejection is routed to the runtime `"error"` channel; with no `"error"` listener it is dropped (with a `console.warn` outside production).
 - `reset()` rewinds to the initial snapshot without running entry actions, and notifies listeners whenever the value, status or context reference changes.
 - `dispose()` is idempotent; post-dispose `send()`/`reset()` throw `RuntimeDisposedError`.
-- Misused arguments to `defineMachine`, `createRuntime` and the runtime methods throw `InvalidDefinitionError`.
+- Invalid arguments to `defineMachine`, `createRuntime` and the runtime methods throw `InvalidDefinitionError`, except that a `null` `sub` or an invalid listener `signal` throws `TypeError`.
 
 ## Sharp Edges
 
 - Middleware, synchronous effect and subscriber throws happen after snapshot commit. A throw can leave the committed snapshot visible without later notification, and it drops any queued `send()`/`reset()` calls.
 - A nested `send()` returns the snapshot committed at the time of the call, not the outcome of its own event. Read `getSnapshot()` after the outermost call returns, or subscribe.
-- A listener removed while a notification is running (unsubscribe, `once`, `signal`, `dispose()`) is skipped for the rest of that round.
-- Middleware never freezes your event, but it deep-freezes effect descriptors, including any object you passed as a payload.
+- A listener removed before its turn is skipped unless the same listener is added again before its turn.
+- With middleware installed, effect descriptors and their payloads are deep-frozen, except typed arrays. Your event is not frozen unless you pass it on as a payload.
 - For an object context other than an array or binary view, a plain-object action result updates fields and keeps the context's prototype. An array or class instance replaces the context. A nullish result keeps the current context, and a non-nullish primitive throws `InvalidActionResultError`.
 - Sub-machine replacement builds the new child first: on init failure the old child stays live; on dispose failure the old child is already torn down and the new one is discarded.
 - `subRuntime()` keeps returning an externally disposed child until the parent replaces it. Entering a state with a sub-machine creates a fresh child, including on an external self-transition or a reset to that state.
