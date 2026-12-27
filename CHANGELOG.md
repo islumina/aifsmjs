@@ -2,6 +2,14 @@
 
 All notable changes to aifsmjs are summarized here.
 
+## [1.0.0] - 2026-12-27
+
+The first stable release. The code is the same as in 0.8.0.
+
+### Documentation
+
+- STABILITY.md states what 1.0 covers.
+
 ## [0.8.0] - 2026-12-26
 
 - Changed: an empty string in a transition's `guard` is now looked up in `implementations.guards` like any other name, and throws `UnknownGuardError` when it is missing. It used to let the transition through, so a blank condition in generated data opened a gated transition. Leave `guard` out for a transition without a guard. Other falsy values outside the declared type, such as `false`, no longer pass either; `null` still means no guard.
